@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Awaaz-e-Awam",
-  description: "Your voice. Your forms. Multi-dialect Urdu voice-to-form assistant.",
+  title: { default: "Awaaz-e-Awam: fill forms by speaking Urdu", template: "%s · Awaaz-e-Awam" },
+  description: "Speak in Urdu and Awaaz-e-Awam fills government forms for you, ready to print or save.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

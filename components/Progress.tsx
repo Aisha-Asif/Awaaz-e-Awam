@@ -16,24 +16,26 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(
     const percentage = Math.min(Math.max((value / max) * 100, 0), 100);
 
     const sizes = {
-      sm: "h-1.5",
-      md: "h-2.5",
+      sm: "h-2",
+      md: "h-3",
       lg: "h-4",
     };
 
     return (
       <div ref={ref} className={className} {...props}>
         {(showLabel || label) && (
-          <div className="flex justify-between text-xs sm:text-sm mb-2 font-medium font-body">
+          <div className="flex items-center justify-between text-sm mb-2.5 font-semibold font-body">
             <span className="text-text">{label || `Progress: ${Math.round(percentage)}%`}</span>
-            {showLabel && <span className="text-text-muted font-mono">{Math.round(percentage)}%</span>}
+            {showLabel && (
+              <span className="rounded-pill bg-mustard-light px-3 py-0.5 text-mustard-dark tabular-nums">
+                {Math.min(value, max)} of {max}
+              </span>
+            )}
           </div>
         )}
-        <div
-          className={`w-full bg-paper-subtle border border-line/60 rounded-full overflow-hidden p-0.5 ${sizes[size]}`}
-        >
+        <div className={`w-full bg-paper-subtle rounded-pill overflow-hidden ${sizes[size]}`}>
           <div
-            className="h-full bg-jade rounded-full transition-all duration-500 ease-out"
+            className="h-full rounded-pill bg-gradient-to-r from-leaf to-brand transition-all duration-500 ease-out shadow-[inset_-6px_0_0_theme(colors.mustard)]"
             style={{ width: `${percentage}%` }}
             role="progressbar"
             aria-valuenow={value}

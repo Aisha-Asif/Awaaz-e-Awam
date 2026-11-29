@@ -241,9 +241,14 @@ and the sample family registration certificates are documents NADRA _issues_, so
 
 - One person fills in one form. There are no accounts, so nothing is carried from one form to the next: a new form means
   new answers.
-- Questions are asked one at a time, in Urdu, and can be read aloud (Listen). If the device has no Urdu voice, the Roman
-  Urdu version of the question is read with an English voice instead; if nothing can be read, the button says so.
-  Names and addresses can be spoken or typed.
+- Questions are asked one at a time, in Urdu, and each one is read aloud as soon as it appears (many users cannot
+  read), with a large "Listen again" button. The clearest voice the device has is used (natural / online voices first).
+  If the device has no Urdu voice, the Roman Urdu version of the question is read with an English voice instead; if
+  nothing can be read, the button says so. Choice questions also read their options out ("... مرد، یا عورت"). Your own
+  answers are read back only by a voice that runs on the device, never by an online voice (those send the text to
+  Google or Microsoft). Names and addresses can be spoken or typed.
+- A rejected answer or a failed step opens a popup that reads a short Urdu message aloud, instead of a line at the
+  bottom of the page.
 - **CNIC, phone numbers and dates are typed only.** They are checked by the app's own code, read back for confirmation,
   and never spoken, transcribed or sent to an AI.
 - Choices (gender, marital status, yes/no, place of birth) are buttons, and can also be said or typed.
@@ -336,15 +341,20 @@ CI runs `typecheck` → `lint` → `format:check` → `test` on every push and p
 
 ## Design System
 
-The visual design uses a warm, culturally rooted palette — grounded in ink and paper rather than the sterile blues of generic civic tech.
+The visual design is white and green, with mustard as a small accent that pops. The colours are defined once, in
+`tailwind.config.js`; the lighter and darker tints there are derived from these.
 
-| Token        | Value     | Role                                      |
-| ------------ | --------- | ----------------------------------------- |
-| `--ink`      | `#12302B` | Dark teal-green — primary dark background |
-| `--paper`    | `#FBF6EA` | Warm cream — primary light background     |
-| `--marigold` | `#E29A34` | Gold — primary accent, calls to action    |
-| `--rani`     | `#B23A32` | Deep red — Speak Mode accent              |
-| `--jade`     | `#4F8F6D` | Forest green — Scan Mode accent           |
+| Token     | Value     | Role                                                             |
+| --------- | --------- | ---------------------------------------------------------------- |
+| `paper`   | `#F5F9F6` | Near-white page ground; cards and the form are pure white        |
+| `ink`     | `#0E2A1C` | Deep green-black — headings and body text                        |
+| `brand`   | `#1B7A47` | Green — the main action on every screen (mic, save), links       |
+| `leaf`    | `#2E9C5E` | Lighter green — success ticks, progress                          |
+| `mustard` | `#E3A82B` | Mustard — accent: badges, highlights, warnings, one CTA per page |
+| `alert`   | `#B42318` | Red — errors and recording                                       |
+
+The interface is built for people who read very little: every screen has one main action, shown as a large icon button
+with an Urdu label; questions are read aloud; and buttons are at least 44px tall.
 
 Typography pairs **Lora** (serif, headings) with **Work Sans** (sans-serif, body) and **Noto Nastaliq Urdu** for Urdu script — ensuring the language of the product matches the language of its users.
 

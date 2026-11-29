@@ -3,26 +3,26 @@
 // WaveformVisualizer: pure-CSS animated bar waveform shown while recording.
 interface WaveformVisualizerProps {
   active?: boolean;
-  color?: "rani" | "jade" | "marigold";
+  color?: "alert" | "leaf" | "brand";
   barCount?: number;
   className?: string;
 }
 
 export function WaveformVisualizer({
   active = false,
-  color = "rani",
+  color = "alert",
   barCount = 18,
   className = "",
 }: WaveformVisualizerProps) {
   const colorMap = {
-    rani: "bg-rani",
-    jade: "bg-jade",
-    marigold: "bg-marigold",
+    alert: "bg-alert",
+    leaf: "bg-leaf",
+    brand: "bg-brand",
   };
 
   return (
     <div
-      className={`flex items-center justify-center gap-1 h-12 px-4 py-2 rounded-xl bg-paper-subtle border border-line/70 ${className}`}
+      className={`flex items-center justify-center gap-1 h-12 px-4 py-2 rounded-card bg-paper-subtle border border-line/70 ${className}`}
       aria-hidden="true"
     >
       {Array.from({ length: barCount }).map((_, i) => {

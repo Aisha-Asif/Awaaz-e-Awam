@@ -226,20 +226,20 @@ export function ImageCapture({ onImageCapture, onError, disabled = false, maxSiz
   );
 
   return (
-    <div className="w-full max-w-2xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       {isCameraOpen && (
-        <div className="rounded-card border border-line-strong overflow-hidden shadow-lg bg-ink-2">
+        <div className="rounded-card border border-line-strong overflow-hidden bg-ink-2">
           <div className="relative aspect-[4/3]">
             <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
             {/* Viewfinder guide brackets */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none p-6 sm:p-10">
               <div className="w-full h-full border-2 border-dashed border-white/60 rounded-card relative">
-                <span className="absolute top-2 left-3 text-[11px] font-mono uppercase tracking-wider text-white/80 bg-black/40 px-2 py-0.5 rounded">
-                  Align Form Within Frame
+                <span className="absolute top-2 left-3 text-xs font-semibold text-white/90 bg-black/40 px-2 py-0.5 rounded">
+                  Fit the whole form inside the frame
                 </span>
               </div>
             </div>
-            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-3 pointer-events-auto bg-ink/80 backdrop-blur-md px-4 py-2 rounded-pill border border-white/10">
+            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-3 pointer-events-auto bg-ink/85 px-3 py-2 rounded-card">
               <Button
                 variant="ghost"
                 size="sm"
@@ -249,9 +249,9 @@ export function ImageCapture({ onImageCapture, onError, disabled = false, maxSiz
               >
                 Cancel
               </Button>
-              <Button variant="jade" size="md" onClick={capturePhoto} disabled={isCapturing} className="px-6 shadow-md">
+              <Button variant="leaf" size="md" onClick={capturePhoto} disabled={isCapturing} className="px-6">
                 <Camera className="w-4 h-4" />
-                {isCapturing ? "Capturing..." : "Capture Photo"}
+                {isCapturing ? "Taking photo..." : "Take photo"}
               </Button>
             </div>
           </div>
@@ -260,29 +260,39 @@ export function ImageCapture({ onImageCapture, onError, disabled = false, maxSiz
 
       {!isCameraOpen && !preview && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid gap-3">
             <button
               type="button"
               onClick={startCamera}
               disabled={disabled}
-              className="flex flex-col items-center justify-center p-6 rounded-card border-2 border-dashed border-line hover:border-jade hover:bg-jade-light/30 transition-all duration-200 group text-center disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="flex w-full items-center gap-4 min-h-[80px] pl-3 pr-6 py-3 rounded-pill bg-brand text-white text-left shadow-soft hover:bg-brand-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <div className="w-14 h-14 rounded-full bg-jade/10 group-hover:bg-jade group-hover:text-white text-jade flex items-center justify-center mb-3 transition-colors duration-200">
+              <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/15">
                 <Camera className="w-7 h-7" />
-              </div>
-              <span className="font-semibold text-text font-display text-base">Use Camera</span>
-              <span className="text-xs text-text-muted mt-1 font-body">Capture directly with your device</span>
+              </span>
+              <span className="flex flex-col">
+                <span className="font-urdu text-xl leading-[1.9]" lang="ur">
+                  کیمرہ کھولیں
+                </span>
+                <span className="font-semibold">Take a photo</span>
+              </span>
             </button>
 
             <div
+              role="button"
+              tabIndex={disabled ? -1 : 0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleUploadClick();
+                }
+              }}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               onClick={handleUploadClick}
-              className={`flex flex-col items-center justify-center p-6 rounded-card border-2 border-dashed transition-all duration-200 text-center cursor-pointer group ${
-                isDragging
-                  ? "border-marigold bg-marigold-light/40"
-                  : "border-line hover:border-marigold hover:bg-marigold-light/20"
+              className={`flex w-full items-center gap-4 min-h-[76px] px-5 py-3 rounded-card border-[1.5px] border-dashed text-left cursor-pointer transition-colors ${
+                isDragging ? "border-brand bg-brand-light" : "border-line-strong bg-paper-card hover:border-ink"
               }`}
             >
               <input
@@ -293,33 +303,30 @@ export function ImageCapture({ onImageCapture, onError, disabled = false, maxSiz
                 className="hidden"
                 disabled={disabled}
               />
-              <div className="w-14 h-14 rounded-full bg-marigold/10 group-hover:bg-marigold group-hover:text-ink-2 text-marigold flex items-center justify-center mb-3 transition-colors duration-200">
-                <UploadCloud className="w-7 h-7" />
-              </div>
-              <span className="font-semibold text-text font-display text-base">Upload Image</span>
-              <span className="text-xs text-text-muted mt-1 font-body">Drop form image or click to browse</span>
+              <UploadCloud className="w-7 h-7 shrink-0 text-brand" />
+              <span className="flex flex-col">
+                <span className="font-semibold text-text">Choose a photo from your phone</span>
+                <span className="text-sm text-text-muted">Or drop an image here</span>
+              </span>
             </div>
           </div>
 
-          <div className="p-3.5 bg-paper-subtle border border-line rounded-card text-xs text-text-muted font-body flex items-start gap-2.5">
-            <ImageIcon className="w-4 h-4 text-jade shrink-0 mt-0.5" />
-            <span>
-              <strong>Helpful tip:</strong> Lay the physical document on a flat surface in good lighting. Ensure all
-              fields and printed headings are clearly visible.
-            </span>
+          <div className="text-sm text-text-muted font-body flex items-start gap-2.5">
+            <ImageIcon className="w-4 h-4 text-leaf-hover shrink-0 mt-0.5" />
+            <span>Lay the form flat in good light, and make sure every box and heading is in the photo.</span>
           </div>
         </div>
       )}
 
       {preview && !isCameraOpen && (
-        <div className="rounded-card border border-line-strong overflow-hidden bg-paper-card shadow-md">
+        <div className="rounded-card border border-line-strong overflow-hidden bg-paper-card">
           <div className="relative aspect-[4/3] bg-paper-subtle flex items-center justify-center">
             <img src={preview} alt="Form preview" className="w-full h-full object-contain p-3" />
             <div className="absolute top-3 right-3 flex gap-2">
               <button
                 type="button"
                 onClick={removeImage}
-                className="bg-ink/80 text-white p-2 rounded-full hover:bg-ink transition-colors shadow-sm"
+                className="bg-ink/80 text-white p-2 rounded-full hover:bg-ink transition-colors"
                 title="Remove image"
                 aria-label="Remove image"
               >
@@ -331,7 +338,7 @@ export function ImageCapture({ onImageCapture, onError, disabled = false, maxSiz
                   stopCamera();
                   startCamera();
                 }}
-                className="bg-ink/80 text-white p-2 rounded-full hover:bg-ink transition-colors shadow-sm"
+                className="bg-ink/80 text-white p-2 rounded-full hover:bg-ink transition-colors"
                 title="Retake photo"
                 aria-label="Retake photo"
               >
@@ -341,11 +348,11 @@ export function ImageCapture({ onImageCapture, onError, disabled = false, maxSiz
           </div>
           <div className="p-4 bg-paper-card border-t border-line flex items-center justify-between gap-3">
             <Button variant="outline" size="sm" onClick={removeImage}>
-              Change Image
+              Choose another photo
             </Button>
-            <Button variant="jade" size="md" onClick={submitImage} disabled={disabled}>
+            <Button variant="leaf" size="md" onClick={submitImage} disabled={disabled}>
               <Check className="w-4 h-4" />
-              Understand This Form
+              Read this form
             </Button>
           </div>
         </div>
@@ -353,7 +360,7 @@ export function ImageCapture({ onImageCapture, onError, disabled = false, maxSiz
 
       {error && (
         <div
-          className="p-3.5 bg-rani-light border border-rani/30 rounded-card text-rani text-sm text-center font-body flex items-center justify-center gap-2"
+          className="p-3.5 bg-alert-light border border-alert/30 rounded-card text-alert text-sm text-center font-body flex items-center justify-center gap-2"
           role="alert"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />

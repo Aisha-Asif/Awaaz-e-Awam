@@ -2,11 +2,12 @@
 
 // Speak flow: record one utterance -> one-shot extraction (template or citizen schema) -> review
 // -> per-field interview -> filled form with copy/export.
-import Link from "next/link";
-import { useState, useCallback, useEffect, ReactNode } from "react";
-import { ArrowLeft, Check, CheckCircle2, RotateCcw, MessageSquareQuote, Loader2 } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import { Check, CheckCircle2, RotateCcw, Loader2 } from "lucide-react";
+import { BackLink, PageShell } from "@/components/SiteChrome";
 import { AudioRecorder } from "@/components/AudioRecorder";
 import { ConfirmationDialog } from "@/components/ConfirmationDialog";
+import { ErrorDialog } from "@/components/ErrorDialog";
 import { ConsentNotice } from "@/components/ConsentNotice";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/Card";
 import { Button } from "@/components/Button";
@@ -16,50 +17,18 @@ import { ResultList } from "@/components/ResultList";
 import { FieldInput } from "@/components/FieldInput";
 import { FormNotices } from "@/components/FormNotices";
 import { effectiveInputMode } from "@/lib/field-model";
-import { matchOption } from "@/lib/options";
+import { matchOption, questionSpeech } from "@/lib/options";
 import { processSpeech, getNextQuestion, processAnswer, transcribeAudioFile } from "@/lib/api";
 import { MOCK_FORM_SCHEMA } from "@/lib/mock-data";
 import { FilledForm } from "@/components/FilledForm";
 import { TEMPLATES, getTemplate } from "@/lib/templates";
 import { FormSchema, ProcessSpeechResponse } from "@/lib/types";
 
-function PageHeader() {
-  return (
-    <header>
-      <div className="headerbar">
-        <Link href="/" className="wordmark">
-          <span className="lat">Awaaz-e-Awam</span>
-          <span className="urd urdu">آواز عوام</span>
-        </Link>
-      </div>
-    </header>
-  );
-}
-
-function PageBackLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-card border border-line bg-paper-card text-text font-semibold font-body hover:border-line-strong hover:bg-paper hover:shadow-sm transition-all"
-    >
-      <ArrowLeft className="w-4 h-4" />
-      {children}
-    </Link>
-  );
-}
-
-function PageFooter() {
-  return (
-    <footer>
-      <div className="wrap">
-        <div className="foot-bottom">
-          <span>Awaaz-e-Awam — Multi-Dialect Urdu Voice-to-Form Assistant</span>
-          <span>Your voice. Your forms.</span>
-        </div>
-      </div>
-    </footer>
-  );
-}
+// Spoken on the first screen, for people who cannot read the instructions.
+const RECORD_HELP_UR =
+  "ہرے مائیک کو دبائیں اور اپنا نام، اپنے والد کا نام اور اپنا پتہ بولیں۔ پھر روکنے کا بٹن دبائیں۔ شناختی کارڈ اور فون نمبر نہ بولیں۔";
+const RECORD_HELP_ROMAN =
+  "Hare mic ko dabaein aur apna naam, apne walid ka naam aur apna pata bolein. Phir rokne ka button dabaein. Shanakhti card aur phone number na bolein.";
 
 export default function SpeakPage() {
   const [step, setStep] = useState<"record" | "review" | "interview" | "complete">("record");
@@ -281,107 +250,92 @@ export default function SpeakPage() {
 
   if (step === "record") {
     return (
-      <>
-        <PageHeader />
-        <section className="section">
-          <div className="wrap" style={{ maxWidth: 720 }}>
-            <PageBackLink href="/">Back to home</PageBackLink>
-            <ConsentNotice />
-            {template && <FormNotices template={template} variant="intro" />}
-            <div className="section-head" style={{ textAlign: "center", marginBottom: 32 }}>
-              <h2>Speak Naturally</h2>
-              <p>Record your information in Urdu or Roman Urdu. We&apos;ll extract the form fields for you.</p>
+      <PageShell maxWidth={720}>
+        <ConsentNotice />
+        {template && <FormNotices template={template} variant="intro" />}
+        <div className="section-head" style={{ marginBottom: 24 }}>
+          <div className="flex items-start gap-4">
+            <TTSButton text={RECORD_HELP_UR} fallbackText={RECORD_HELP_ROMAN} autoPlay size="lg" className="mt-2" />
+            <div className="min-w-0 flex-1">
+              <h2 className="font-urdu font-medium" dir="rtl" lang="ur">
+                مائیک دبائیں اور بولیں
+              </h2>
+              <p>Press the mic. Say your name, your father&apos;s name and your address.</p>
             </div>
-
-            {TEMPLATES.length > 0 && (
-              <label className="block mb-4 text-center font-body">
-                <span className="text-sm text-text-muted mr-2">Form</span>
-                <select
-                  value={templateId}
-                  onChange={(e) => setTemplateId(e.target.value)}
-                  disabled={loading || isRecording}
-                  className="rounded-card border border-line bg-white px-3 py-2 text-text focus:outline-none focus:ring-2 focus:ring-jade"
-                >
-                  <option value="">Citizen information (basic)</option>
-                  {TEMPLATES.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
-            {/* Live recording banner */}
-            {isRecording && (
-              <div className="mb-4 p-3.5 rounded-xl bg-rani/10 border border-rani/30 flex items-center justify-between text-rani text-sm animate-in fade-in duration-200">
-                <div className="flex items-center gap-2">
-                  <span className="relative flex h-3 w-3">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rani opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-3 w-3 bg-rani"></span>
-                  </span>
-                  <span className="font-semibold font-body">Recording your details...</span>
-                </div>
-                <span className="font-urdu text-sm" dir="rtl">
-                  اپنا نام، ولدیت، شناختی کارڈ اور پتہ بولیں
-                </span>
-              </div>
-            )}
-
-            <Card variant="elevated" padding="lg">
-              <CardContent>
-                <AudioRecorder
-                  onRecordingComplete={handleRecordingComplete}
-                  onRecordingStateChange={setIsRecording}
-                  disabled={loading}
-                />
-              </CardContent>
-            </Card>
-
-            {/* Processing Progress Bar */}
-            {loading && (
-              <div className="mt-4 p-5 rounded-card bg-jade/10 border border-jade/30 text-center animate-in fade-in duration-300">
-                <div className="flex items-center justify-center gap-2 text-jade font-semibold font-body mb-1.5">
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>Analyzing speech & extracting form fields...</span>
-                </div>
-                <p className="text-sm text-text-muted font-urdu" dir="rtl">
-                  آپ کی آواز سے معلومات حاصل کی جا رہی ہے...
-                </p>
-                <div className="mt-3.5 h-2 w-full max-w-xs mx-auto bg-paper rounded-full overflow-hidden border border-jade/30 p-0.5">
-                  <div className="h-full bg-gradient-to-r from-marigold to-jade rounded-full animate-pulse w-3/4 mx-auto" />
-                </div>
-              </div>
-            )}
-
-            {error && (
-              <div
-                className="p-4 bg-rani/10 border border-rani/30 rounded-card text-rani text-center font-body mt-4"
-                role="alert"
-              >
-                {error}
-              </div>
-            )}
-
-            <p
-              className="text-center text-sm text-text-muted mt-6 font-body"
-              style={{ maxWidth: 520, margin: "24px auto 0" }}
-            >
-              Example: &quot;Mera naam Ali Raza hai, mere abu ka naam Ahmed Raza hai, main Lahore mein rehta hoon.&quot;
-            </p>
-            <p
-              className="text-center text-sm text-text-muted mt-3 font-body"
-              style={{ maxWidth: 520, margin: "12px auto 0" }}
-            >
-              Please do not say your CNIC, phone number or date of birth. You will type those next.
-              <span className="block font-urdu text-base mt-1 leading-relaxed" dir="rtl">
-                شناختی کارڈ، فون نمبر یا تاریخ پیدائش نہ بولیں۔ انہیں آپ بعد میں ٹائپ کریں گے۔
-              </span>
-            </p>
           </div>
-        </section>
-        <PageFooter />
-      </>
+        </div>
+
+        {TEMPLATES.length > 0 && (
+          <label className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4 font-body">
+            <span className="text-sm text-text-muted">Form</span>
+            <select
+              value={templateId}
+              onChange={(e) => setTemplateId(e.target.value)}
+              disabled={loading || isRecording}
+              className="w-full sm:w-auto min-h-[48px] rounded-card border border-line bg-white px-3 py-2 text-base text-text focus:outline-none focus:ring-2 focus:ring-leaf"
+            >
+              <option value="">Citizen information (basic)</option>
+              {TEMPLATES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {/* Live recording banner */}
+        {isRecording && (
+          <div className="mb-4 p-3.5 rounded-card bg-alert-light border border-alert/40 flex flex-col sm:flex-row items-center sm:justify-between gap-2 text-alert text-sm animate-in fade-in duration-200">
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-3 w-3">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-alert opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-alert"></span>
+              </span>
+              <span className="font-semibold font-body">Recording your details...</span>
+            </div>
+            <span className="font-urdu text-base" dir="rtl">
+              اپنا نام، ولدیت اور پتہ بولیں
+            </span>
+          </div>
+        )}
+
+        <Card variant="elevated" padding="lg">
+          <CardContent>
+            <AudioRecorder
+              onRecordingComplete={handleRecordingComplete}
+              onUpload={handleRecordingComplete}
+              onRecordingStateChange={setIsRecording}
+              disabled={loading}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Processing Progress Bar */}
+        {loading && (
+          <div className="mt-4 p-5 rounded-card bg-leaf-light border border-leaf/40 animate-in fade-in duration-300">
+            <div className="flex items-center gap-2 text-leaf-hover font-semibold font-body mb-1.5">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span>Listening to your recording and filling the form...</span>
+            </div>
+            <p className="text-base text-text-muted font-urdu" dir="rtl">
+              آپ کی آواز سے معلومات حاصل کی جا رہی ہے...
+            </p>
+            <div className="mt-3.5 h-2 w-full max-w-xs bg-paper-card rounded-sm overflow-hidden border border-leaf/40">
+              <div className="h-full bg-leaf-hover animate-pulse w-3/4" />
+            </div>
+          </div>
+        )}
+
+        <ErrorDialog message={error} onClose={() => setError(null)} />
+
+        <p className="mt-4 max-w-[560px] text-sm text-text-muted font-body">
+          Do not say your CNIC, phone number or date of birth. You type those next.
+          <span className="block font-urdu text-lg mt-1" dir="rtl" lang="ur">
+            شناختی کارڈ، فون نمبر یا تاریخ پیدائش نہ بولیں۔ انہیں آپ بعد میں ٹائپ کریں گے۔
+          </span>
+        </p>
+      </PageShell>
     );
   }
 
@@ -390,252 +344,215 @@ export default function SpeakPage() {
     const missingFields = getMissingRequiredFields();
 
     return (
-      <>
-        <PageHeader />
-        <section className="section">
-          <div className="wrap" style={{ maxWidth: 720 }}>
-            <Button variant="secondary" onClick={() => setStep("record")} className="mb-4">
-              <ArrowLeft className="w-4 h-4" />
-              Back to Recording
-            </Button>
-            <div className="section-head" style={{ textAlign: "center" }}>
-              <h2>Review Information</h2>
-              <p>Check what we extracted from your recording.</p>
-            </div>
+      <PageShell maxWidth={720}>
+        <BackLink onClick={() => setStep("record")}>Record again</BackLink>
+        <div className="section-head">
+          <h2>Check what we heard</h2>
+          <p>Fix anything that is wrong, then answer the questions that are still missing.</p>
+        </div>
 
-            {speechResponse && (
-              <Card variant="elevated" padding="lg">
-                <CardHeader>
-                  <CardTitle>Transcript</CardTitle>
-                  <CardDescription>What we heard from your recording</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <p className="bg-paper p-4 rounded-card text-text font-body whitespace-pre-wrap">
-                    {speechResponse.transcript}
-                  </p>
-                </CardContent>
-              </Card>
-            )}
+        {speechResponse && (
+          <Card variant="elevated" padding="lg">
+            <CardHeader>
+              <CardTitle>What you said</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p
+                className="border-l-[3px] border-brand pl-4 text-lg text-text font-body whitespace-pre-wrap"
+                dir="auto"
+              >
+                {speechResponse.transcript}
+              </p>
+            </CardContent>
+          </Card>
+        )}
 
-            <Card variant="elevated" padding="lg" className="mt-4">
-              <CardHeader>
-                <CardTitle>Extracted Information</CardTitle>
-                <CardDescription>
-                  {filledFields.length} fields filled, {missingFields.length} required fields missing
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {filledFields.map(([fieldId, value]) => {
-                  const field = formSchema?.fields.find((f) => f.id === fieldId);
-                  return (
-                    <div key={fieldId} className="flex items-center justify-between p-3 bg-paper rounded-card">
-                      <div className="flex-1">
-                        <p className="text-sm text-text-muted font-body">{field?.label || fieldId}</p>
-                        <p className="font-medium text-text font-body">{value}</p>
-                      </div>
-                      <Button variant="ghost" size="sm" onClick={() => handleEditField(fieldId)}>
-                        Edit
-                      </Button>
-                    </div>
-                  );
-                })}
-
-                {missingFields.length > 0 && (
-                  <div className="pt-4 border-t border-line">
-                    <p className="text-sm font-medium text-text mb-3 font-body">Missing required fields:</p>
-                    <ul className="space-y-2">
-                      {missingFields.map((fieldId) => {
-                        const field = formSchema?.fields.find((f) => f.id === fieldId);
-                        return (
-                          <li
-                            key={fieldId}
-                            className="flex items-center justify-between p-3 bg-marigold/10 rounded-card"
-                          >
-                            <div>
-                              <p className="text-sm text-marigold font-body">{field?.label || fieldId}</p>
-                              <p className="text-xs text-marigold/70 font-body">Required</p>
-                            </div>
-                            <Button variant="ghost" size="sm" onClick={() => handleEditField(fieldId)}>
-                              Fill
-                            </Button>
-                          </li>
-                        );
-                      })}
-                    </ul>
+        <Card variant="elevated" padding="lg" className="mt-4">
+          <CardHeader>
+            <CardTitle>Filled from your recording</CardTitle>
+            <CardDescription>
+              {filledFields.length} filled. {missingFields.length} required still missing.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {filledFields.map(([fieldId, value]) => {
+              const field = formSchema?.fields.find((f) => f.id === fieldId);
+              return (
+                <div key={fieldId} className="flex items-center justify-between gap-3 py-3 border-b border-line">
+                  <div className="flex-1 min-w-0 break-words">
+                    <p className="text-sm text-text-muted font-body">{field?.label || fieldId}</p>
+                    <p className="text-lg font-semibold text-text font-body">{value}</p>
                   </div>
-                )}
-              </CardContent>
-              <CardFooter>
-                {missingFields.length > 0 && (
-                  <Button size="lg" className="w-full" onClick={() => handleEditField(missingFields[0])}>
-                    Continue to Interview
+                  <Button variant="outline" size="sm" onClick={() => handleEditField(fieldId)}>
+                    Change
                   </Button>
-                )}
-                {missingFields.length === 0 && (
-                  <Button size="lg" className="w-full" onClick={() => setStep("complete")}>
-                    View Complete Form
-                  </Button>
-                )}
-              </CardFooter>
-            </Card>
-          </div>
-        </section>
-        <PageFooter />
-      </>
+                </div>
+              );
+            })}
+
+            {missingFields.length > 0 && (
+              <div className="pt-5">
+                <p className="font-bold text-text mb-1 font-body">Still missing</p>
+                <ul>
+                  {missingFields.map((fieldId) => {
+                    const field = formSchema?.fields.find((f) => f.id === fieldId);
+                    return (
+                      <li key={fieldId} className="flex items-center justify-between gap-3 py-2.5 border-b border-line">
+                        <div>
+                          <p className="text-text font-body">{field?.label || fieldId}</p>
+                          <p className="text-sm text-brand font-body">Required</p>
+                        </div>
+                        <Button variant="secondary" size="sm" onClick={() => handleEditField(fieldId)}>
+                          Answer
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </CardContent>
+          <CardFooter>
+            {missingFields.length > 0 && (
+              <Button size="lg" className="w-full" onClick={() => handleEditField(missingFields[0])}>
+                Answer the missing questions
+              </Button>
+            )}
+            {missingFields.length === 0 && (
+              <Button size="lg" className="w-full" onClick={() => setStep("complete")}>
+                See the filled form
+              </Button>
+            )}
+          </CardFooter>
+        </Card>
+      </PageShell>
     );
   }
 
   if (step === "interview") {
     const field = formSchema?.fields.find((f) => f.id === currentFieldId);
-    const progress = Object.keys(answers).filter((k) => answers[k]).length;
-    const totalRequired = formSchema?.fields.filter((f) => f.required).length ?? 0;
+    const required = formSchema?.fields.filter((f) => f.required) ?? [];
+    const totalRequired = required.length;
+    // Only required answers count, so the bar cannot pass 100% because of optional ones.
+    const progress = required.filter((f) => answers[f.id]).length;
+    const spoken = questionSpeech(field, currentQuestion);
 
     return (
-      <>
-        <PageHeader />
-        <section className="section">
-          <div className="wrap" style={{ maxWidth: 640 }}>
-            <Button variant="secondary" onClick={() => setStep("review")} className="mb-4">
-              <ArrowLeft className="w-4 h-4" />
-              Back to Review
-            </Button>
-            <div className="mb-6">
-              <Progress value={progress} max={totalRequired} showLabel label="Interview Progress" size="lg" />
-            </div>
+      <PageShell maxWidth={640}>
+        <BackLink onClick={() => setStep("review")}>Review</BackLink>
+        <div className="mb-6">
+          <Progress
+            value={progress}
+            max={totalRequired}
+            showLabel
+            label={`Answered ${progress} of ${totalRequired}`}
+            size="lg"
+          />
+        </div>
 
-            <Card variant="elevated" padding="lg">
-              <CardContent className="text-center py-8">
-                <div className="w-20 h-20 mx-auto mb-6 rounded-card bg-rani/10 text-rani flex items-center justify-center border border-rani/20 shadow-sm">
-                  <MessageSquareQuote className="w-10 h-10" />
-                </div>
-                {field?.section && (
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted font-body">
-                    {field.section}
-                  </p>
-                )}
-                <h2 className="text-2xl sm:text-3xl font-bold font-urdu text-text mb-3 leading-relaxed" dir="auto">
+        <Card variant="elevated" padding="lg">
+          <CardContent className="py-2 sm:py-4">
+            {field?.section && <p className="mb-2 text-sm font-semibold text-text-muted font-body">{field.section}</p>}
+            <div className="flex items-start gap-4">
+              {/* Read each question aloud as soon as it appears: many users cannot read it. */}
+              <TTSButton text={spoken.text} fallbackText={spoken.fallback} autoPlay size="lg" className="mt-1.5" />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-3xl sm:text-4xl font-urdu text-text text-left" dir="auto" lang="ur">
                   {field?.questionUrdu || currentQuestion || field?.label}
                 </h2>
-                <div className="mt-3 flex justify-center">
-                  <TTSButton
-                    text={field?.questionUrdu || currentQuestion || field?.label || ""}
-                    fallbackText={field?.questionRoman ?? field?.questionEnglish}
-                  />
-                </div>
+                {field?.questionRoman && <p className="mt-1 text-text font-body text-lg">{field.questionRoman}</p>}
                 {field?.questionEnglish && (
-                  <p className="mt-3 text-text-muted font-body text-sm sm:text-base max-w-md mx-auto">
-                    {field.questionEnglish}
-                  </p>
+                  <p className="mt-0.5 text-text-muted font-body text-sm sm:text-base">{field.questionEnglish}</p>
                 )}
-              </CardContent>
-            </Card>
-
-            <Card variant="elevated" padding="lg" className="mt-4">
-              <CardContent>
-                <FieldInput
-                  field={field}
-                  disabled={loading}
-                  onSubmitText={handleAnswerSubmit}
-                  onVoice={handleVoiceAnswer}
-                  onChoice={handleChoiceSelect}
-                />
-                {currentFieldId && answers[currentFieldId] && (
-                  <p className="mt-3 text-sm text-jade font-medium break-words font-body">
-                    Answer: <span className="font-semibold">{answers[currentFieldId]}</span>
-                  </p>
-                )}
-                {justSaved && (
-                  <p className="mt-3 flex items-center gap-2 text-sm font-medium text-jade font-body" role="status">
-                    <Check className="w-4 h-4 stroke-[2.5]" />
-                    Answer saved
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-
-            {error && (
-              <div
-                className="p-4 bg-rani/10 border border-rani/30 rounded-card text-rani text-center font-body"
-                role="alert"
-              >
-                {error}
               </div>
-            )}
+            </div>
+            <div className="mt-6 border-t border-line pt-6 space-y-4">
+              <FieldInput
+                field={field}
+                disabled={loading}
+                onSubmitText={handleAnswerSubmit}
+                onVoice={handleVoiceAnswer}
+                onChoice={handleChoiceSelect}
+              />
+              {currentFieldId && answers[currentFieldId] && (
+                <p className="mt-3 text-sm text-leaf font-medium break-words font-body">
+                  Answer: <span className="font-semibold">{answers[currentFieldId]}</span>
+                </p>
+              )}
+              {justSaved && (
+                <p className="mt-3 flex items-center gap-2 text-sm font-medium text-leaf font-body" role="status">
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  Answer saved
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
-            {/* Accessible Focus-Trapping Confirmation Modal */}
-            <ConfirmationDialog
-              isOpen={!!showConfirmation}
-              fieldId={showConfirmation?.fieldId || ""}
-              value={showConfirmation?.value || ""}
-              questionUrdu={showConfirmation?.questionUrdu || ""}
-              title="Confirm Important Information"
-              onClose={() => handleConfirm(false)}
-              onConfirm={() => handleConfirm(true)}
-            />
-          </div>
-        </section>
-        <PageFooter />
-      </>
+        <ErrorDialog message={error} onClose={() => setError(null)} />
+
+        {/* Accessible Focus-Trapping Confirmation Modal */}
+        <ConfirmationDialog
+          isOpen={!!showConfirmation}
+          fieldId={showConfirmation?.fieldId || ""}
+          value={showConfirmation?.value || ""}
+          questionUrdu={showConfirmation?.questionUrdu || ""}
+          title="Check this is correct"
+          onClose={() => handleConfirm(false)}
+          onConfirm={() => handleConfirm(true)}
+        />
+      </PageShell>
     );
   }
 
   if (step === "complete") {
     return (
-      <>
-        <PageHeader />
-        <section className="section">
-          <div className="wrap" style={{ maxWidth: 720 }}>
-            <PageBackLink href="/">Back to home</PageBackLink>
-            <div className="section-head" style={{ textAlign: "center", marginBottom: 32 }}>
-              <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-jade/10 text-jade flex items-center justify-center border border-jade/20 shadow-sm">
-                <CheckCircle2 className="w-10 h-10" />
-              </div>
-              <h2>Form Complete!</h2>
-              <p>Check your answers below, then copy them or download the filled form.</p>
-            </div>
+      <PageShell maxWidth={720}>
+        <div className="section-head" style={{ marginBottom: 24 }}>
+          <CheckCircle2 className="w-9 h-9 mb-3 text-leaf-hover" />
+          <h2>Your form is ready</h2>
+          <p>Check your answers, then save or print the filled form.</p>
+        </div>
 
-            <Card variant="elevated" padding="lg">
-              <CardHeader>
-                <CardTitle>Your Information</CardTitle>
-                <CardDescription>Ready to copy or use on your physical form</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ResultList fields={formSchema?.fields ?? []} answers={answers} />
-              </CardContent>
-            </Card>
+        <Card variant="elevated" padding="lg">
+          <CardHeader>
+            <CardTitle>Your answers</CardTitle>
+            <CardDescription>Tap a copy button to copy one answer.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResultList fields={formSchema?.fields ?? []} answers={answers} />
+          </CardContent>
+        </Card>
 
-            {template && (
-              <Card variant="elevated" padding="lg" className="mt-4">
-                <CardHeader>
-                  <CardTitle>Your Filled Form</CardTitle>
-                  <CardDescription>Your answers, written into the form. Download it to print.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <FormNotices template={template} variant="result" answers={answers} />
-                  <FilledForm template={template} answers={answers} />
-                </CardContent>
-              </Card>
-            )}
+        {template && (
+          <Card variant="elevated" padding="lg" className="mt-4">
+            <CardHeader>
+              <CardTitle>Your filled form</CardTitle>
+              <CardDescription>Your answers, written into the form.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FormNotices template={template} variant="result" answers={answers} />
+              <FilledForm template={template} answers={answers} />
+            </CardContent>
+          </Card>
+        )}
 
-            <div className="mt-4 flex justify-center">
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setStep("record");
-                  setSpeechResponse(null);
-                  setAnswers({});
-                  setCurrentFieldId(null);
-                  setCurrentQuestion(null);
-                }}
-              >
-                <RotateCcw className="w-4 h-4" />
-                Start New Form
-              </Button>
-            </div>
-          </div>
-        </section>
-        <PageFooter />
-      </>
+        <div className="mt-6 flex">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setStep("record");
+              setSpeechResponse(null);
+              setAnswers({});
+              setCurrentFieldId(null);
+              setCurrentQuestion(null);
+            }}
+          >
+            <RotateCcw className="w-4 h-4" />
+            Start a new form
+          </Button>
+        </div>
+      </PageShell>
     );
   }
 

@@ -165,8 +165,7 @@ awaaz-e-awam/
 │   ├── ImageCapture.tsx         # Camera + file upload for form scanning
 │   ├── Progress.tsx             # Interview progress indicator
 │   ├── TTS.tsx                  # Browser SpeechSynthesis utilities/UI
-│   ├── WaveformVisualizer.tsx   # Live recording waveform animation
-│   └── useSpeechRecognition.ts  # On-device Web Speech recognition hook
+│   └── WaveformVisualizer.tsx   # Live recording waveform animation
 │
 └── lib/
     ├── ai.ts                  # AI provider router (Gemini/DeepSeek)

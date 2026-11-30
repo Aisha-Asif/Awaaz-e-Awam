@@ -761,9 +761,6 @@ svg {
 .band {
   padding: 72px 0;
 }
-.band-tint {
-  background: linear-gradient(180deg, var(--paper-subtle), var(--paper));
-}
 .band-head {
   max-width: 640px;
   margin: 0 auto 40px;
@@ -870,17 +867,6 @@ svg {
   border: 1px solid var(--line);
   border-radius: 20px;
   box-shadow: var(--shadow-soft);
-}
-.promise-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 8px;
-  border-radius: 14px;
-  background: var(--brand-light);
-  color: var(--brand);
 }
 .promise-list li:nth-child(2) {
   border-top-color: var(--mustard) !important;

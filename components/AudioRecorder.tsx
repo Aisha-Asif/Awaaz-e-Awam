@@ -19,8 +19,6 @@ interface UseAudioRecorderReturn {
   status: RecordingStatus;
   startRecording: () => Promise<void>;
   stopRecording: () => void;
-  cancelRecording: () => void;
-  audioBlob: Blob | null;
   audioUrl: string | null;
   duration: number;
   error: string | null;
@@ -33,7 +31,6 @@ export function useAudioRecorder({
   mimeType = "audio/webm",
 }: UseAudioRecorderOptions = {}): UseAudioRecorderReturn {
   const [status, setStatus] = useState<RecordingStatus>("idle");
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +93,6 @@ export function useAudioRecorder({
 
       mediaRecorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: mimeType });
-        setAudioBlob(blob);
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
         onDataAvailable?.(blob);
@@ -134,17 +130,6 @@ export function useAudioRecorder({
     }
   }, []);
 
-  const cancelRecording = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      mediaRecorderRef.current.stop();
-    }
-    cleanup();
-    setAudioBlob(null);
-    setAudioUrl(null);
-    resetDuration();
-    setStatus("idle");
-  }, [cleanup, resetDuration]);
-
   useEffect(() => {
     return () => {
       cleanup();
@@ -155,8 +140,6 @@ export function useAudioRecorder({
     status,
     startRecording,
     stopRecording,
-    cancelRecording,
-    audioBlob,
     audioUrl,
     duration,
     error,

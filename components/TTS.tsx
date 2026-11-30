@@ -13,7 +13,7 @@ interface UseTTSOptions {
   volume?: number;
 }
 
-// speechSynthesis hook: speak/stop/pause/resume, plus the device's voices so callers can tell what can be read.
+// speechSynthesis hook: speak/stop, plus the device's voices so callers can tell what can be read.
 export function useTTS(options: UseTTSOptions = {}) {
   // Slightly slow: the people this app is for may not read, so the spoken question has to be easy to follow.
   const { rate = 0.8, pitch = 1, volume = 1 } = options;
@@ -67,19 +67,7 @@ export function useTTS(options: UseTTSOptions = {}) {
     }
   }, [supported]);
 
-  const pause = useCallback(() => {
-    if (supported) {
-      window.speechSynthesis.pause();
-    }
-  }, [supported]);
-
-  const resume = useCallback(() => {
-    if (supported) {
-      window.speechSynthesis.resume();
-    }
-  }, [supported]);
-
-  return { speak, stop, pause, resume, speaking, supported, voices };
+  return { speak, stop, speaking, supported, voices };
 }
 
 interface TTSButtonProps {

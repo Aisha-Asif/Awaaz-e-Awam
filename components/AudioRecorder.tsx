@@ -194,8 +194,8 @@ export function AudioRecorder({
         return;
       }
 
-      if (file.size > 25 * 1024 * 1024) {
-        setUploadError("File size must be less than 25MB.");
+      if (file.size > 8 * 1024 * 1024) {
+        setUploadError("File size must be less than 8MB.");
         return;
       }
 

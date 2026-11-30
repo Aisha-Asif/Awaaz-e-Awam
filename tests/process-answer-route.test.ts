@@ -58,4 +58,11 @@ describe("POST /api/process-answer", () => {
     expect(data).toMatchObject({ value: "Ali Raza", valid: true, needsConfirmation: false });
     expect(extractAnswer).toHaveBeenCalledTimes(1);
   });
+
+  it("redacts private numbers before the AI sees ordinary text answers", async () => {
+    await call({ fieldId: "address", fieldType: "address", transcript: "House 12, 0300-1234567" });
+    const sent = vi.mocked(extractAnswer).mock.calls[0][4];
+    expect(sent).not.toMatch(/0300/);
+    expect(sent).toContain("[removed]");
+  });
 });

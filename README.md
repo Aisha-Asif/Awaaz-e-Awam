@@ -356,7 +356,7 @@ The visual design is white and green, with mustard as a small accent that pops. 
 The interface is built for people who read very little: every screen has one main action, shown as a large icon button
 with an Urdu label; questions are read aloud; and buttons are at least 44px tall.
 
-Typography pairs **Lora** (serif, headings) with **Work Sans** (sans-serif, body) and **Noto Nastaliq Urdu** for Urdu script — ensuring the language of the product matches the language of its users.
+Typography pairs **Plus Jakarta Sans** (headings) with **Atkinson Hyperlegible Next** (body) and **Noto Nastaliq Urdu** for Urdu script — ensuring the language of the product matches the language of its users.
 
 ---
 

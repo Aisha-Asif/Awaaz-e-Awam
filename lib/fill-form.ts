@@ -5,7 +5,7 @@ import { defaultPrintFormat } from "@/lib/field-model";
 import { SKIP_SENTINEL } from "@/lib/schemas";
 
 const INK = "#10162b";
-const FONT_FAMILY = `"Work Sans", Arial, sans-serif`;
+const FONT_FAMILY = `"Atkinson Hyperlegible Next", Arial, sans-serif`;
 const MAX_FONT = 26; // px at template resolution; boxes are ~25px tall
 const MIN_FONT = 11;
 

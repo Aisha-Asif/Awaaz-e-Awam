@@ -4,6 +4,8 @@ import { transcribeAudio } from "@/lib/ai";
 
 export const runtime = "nodejs";
 
+const MAX_AUDIO_BYTES = 8 * 1024 * 1024; // 8 MiB
+
 export async function POST(req: NextRequest) {
   let formData: FormData;
   try {
@@ -15,6 +17,12 @@ export async function POST(req: NextRequest) {
   const audio = formData.get("audio");
   if (!audio || typeof audio === "string" || typeof audio.arrayBuffer !== "function") {
     return NextResponse.json({ error: "No audio was provided." }, { status: 400 });
+  }
+  if (audio.size === 0) {
+    return NextResponse.json({ error: "The audio is empty." }, { status: 400 });
+  }
+  if (audio.size > MAX_AUDIO_BYTES) {
+    return NextResponse.json({ error: "The audio is too large." }, { status: 413 });
   }
 
   try {

@@ -165,8 +165,7 @@ awaaz-e-awam/
 │   ├── ImageCapture.tsx         # Camera + file upload for form scanning
 │   ├── Progress.tsx             # Interview progress indicator
 │   ├── TTS.tsx                  # Browser SpeechSynthesis utilities/UI
-│   ├── WaveformVisualizer.tsx   # Live recording waveform animation
-│   └── useSpeechRecognition.ts  # On-device Web Speech recognition hook
+│   └── WaveformVisualizer.tsx   # Live recording waveform animation
 │
 └── lib/
     ├── ai.ts                  # AI provider router (Gemini/DeepSeek)
@@ -356,7 +355,7 @@ The visual design is white and green, with mustard as a small accent that pops. 
 The interface is built for people who read very little: every screen has one main action, shown as a large icon button
 with an Urdu label; questions can be read aloud with the Listen button; and buttons are at least 44px tall.
 
-Typography pairs **Lora** (serif, headings) with **Work Sans** (sans-serif, body) and **Noto Nastaliq Urdu** for Urdu script — ensuring the language of the product matches the language of its users.
+Typography pairs **Plus Jakarta Sans** (headings) with **Atkinson Hyperlegible Next** (body) and **Noto Nastaliq Urdu** for Urdu script — ensuring the language of the product matches the language of its users.
 
 ---
 

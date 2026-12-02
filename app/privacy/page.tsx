@@ -205,10 +205,9 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <p>We want to be open about what is not finished yet:</p>
         <ul>
           <li>
-            Spoken answers are currently turned into text by Gemini, and the mode check does not yet cover speech. Do
-            not speak real personal details until this is fixed.
+            Sensitive mode needs a Groq key on the server. Without it, the app refuses the request and sends nothing.
           </li>
-          <li>Sensitive mode has no approved AI service yet, so it currently refuses every AI request.</li>
+          <li>In demo mode, speech is sent to Groq when a key is set, otherwise to Gemini.</li>
         </ul>
       </>
     ),

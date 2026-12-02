@@ -10,9 +10,8 @@ The app reads `DATA_PATH` (see `.env.example`) and behaves differently per value
 
 - **`demo`** (default) — synthetic/sample data only. Text and vision may be sent to Gemini or
   DeepSeek. Never enter real CNIC, phone, or identity data in this mode.
-- **`sensitive`** — real citizen data. The router (`lib/data-path.ts`, `lib/ai.ts`) **fails
-  closed**: it refuses to send anything to Gemini/DeepSeek. Only PII-safe providers (Groq)
-  are allowed once wired (WS1). Until then the sensitive path serves nothing at all.
+- **`sensitive`** — real citizen data. The router (`lib/provider.ts`) **fails closed**: it refuses
+  Gemini/DeepSeek and sends data only to Groq. If no Groq key is configured, the request is refused.
 
 ## What leaves the device
 
@@ -41,10 +40,8 @@ One person fills one form. There are no accounts, and answers are not kept or re
 
 ## Known gaps
 
-- **Audio is not covered by the `DATA_PATH` guard.** Spoken answers are transcribed by Gemini speech-to-text
-  (`/api/transcribe`, `/api/process-speech`), which the guard does not check. Do not use real data with spoken answers
-  until the guard also covers speech-to-text and an approved provider exists for it.
-- The `sensitive` path has no approved provider yet, so it refuses every AI call.
+- Sensitive mode needs a Groq key on the server. Without it, the app refuses the request and sends nothing.
+- In demo mode, speech is sent to Groq when a key is set, otherwise to Gemini.
 
 ## Providers
 

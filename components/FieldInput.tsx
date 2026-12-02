@@ -5,12 +5,11 @@
 //                    spoken, transcribed or sent to an AI.
 //   choice        -> one button per option (gender, marital status, ...), and the same voice / typing
 //                    controls as free text; what is said or typed is matched to an option.
-//   voice-or-type -> microphone recorder, on-device speech button, or a text box (names, addresses, ...).
+//   voice-or-type -> microphone recorder or a text box (names, addresses, ...).
 import { useState } from "react";
 import { ArrowUp, Loader2, Mic, Square } from "lucide-react";
 import { Button } from "@/components/Button";
 import { useAudioRecorder } from "@/components/AudioRecorder";
-import { useSpeechRecognition } from "@/components/useSpeechRecognition";
 import { effectiveInputMode } from "@/lib/field-model";
 import { getFieldValidator } from "@/lib/validation";
 import { optionLabel } from "@/lib/options";
@@ -22,7 +21,7 @@ type Props = {
   field: FormField | undefined;
   // True while a request is in flight.
   disabled: boolean;
-  // A typed (or on-device spoken) answer as text.
+  // A typed or spoken answer as text.
   onSubmitText: (text: string) => void | Promise<void>;
   // A finished microphone recording.
   onVoice: (blob: Blob) => void | Promise<void>;
@@ -175,7 +174,6 @@ function VoiceOrTypeInput({
   } = useAudioRecorder({
     onDataAvailable: onVoice,
   });
-  const speech = useSpeechRecognition("ur-PK");
   // The typed answer. It is kept if the answer is rejected so it can be corrected, and cleared when the question changes
   // (this component is keyed by the field id).
   const [typed, setTyped] = useState("");
@@ -187,7 +185,7 @@ function VoiceOrTypeInput({
     if (hasText && !busy) onSubmitText(typed.trim());
   };
 
-  const error = micError ?? speech.error;
+  const error = micError;
 
   return (
     <div>
@@ -259,17 +257,6 @@ function VoiceOrTypeInput({
           </button>
         )}
       </div>
-
-      {speech.supported && !recording && (
-        <button
-          type="button"
-          className="mt-1 ml-5 min-h-[44px] text-sm text-text-muted underline underline-offset-4 hover:text-text disabled:opacity-50 font-body"
-          disabled={busy || speech.listening}
-          onClick={() => (speech.listening ? speech.stop() : speech.start((text) => onSubmitText(text)))}
-        >
-          {speech.listening ? "Listening..." : "Use this phone's voice typing"}
-        </button>
-      )}
 
       {error && (
         <p className="mt-2 px-5 text-sm text-alert font-body" role="alert">

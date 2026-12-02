@@ -51,6 +51,11 @@ export function validateDate(date: string): { valid: boolean; normalized: string
     return { valid: false, normalized: date, error: "Please enter a valid date." };
   }
 
+  const parsed = new Date(y, m - 1, d);
+  if (parsed.getFullYear() !== y || parsed.getMonth() !== m - 1 || parsed.getDate() !== d) {
+    return { valid: false, normalized: date, error: "Please enter a valid date." };
+  }
+
   const normalized = `${y}-${m.toString().padStart(2, "0")}-${d.toString().padStart(2, "0")}`;
   return { valid: true, normalized };
 }

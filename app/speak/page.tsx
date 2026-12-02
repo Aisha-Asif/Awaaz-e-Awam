@@ -23,12 +23,13 @@ import { MOCK_FORM_SCHEMA } from "@/lib/mock-data";
 import { FilledForm } from "@/components/FilledForm";
 import { TEMPLATES, getTemplate } from "@/lib/templates";
 import { FormSchema, ProcessSpeechResponse } from "@/lib/types";
+import { Ur } from "@/components/Ur";
 
 // Spoken on the first screen, for people who cannot read the instructions.
 const RECORD_HELP_UR =
-  "ہرے مائیک کو دبائیں اور اپنا نام، اپنے والد کا نام اور اپنا پتہ بولیں۔ پھر روکنے کا بٹن دبائیں۔ شناختی کارڈ اور فون نمبر نہ بولیں۔";
+  "ہرے مائیک کو دبائیں اور فارم کے سوالوں کے جواب بولیں۔ پھر روکنے کا بٹن دبائیں۔ جو جواب رہ جائیں گے وہ ہم آپ سے ایک ایک کر کے پوچھیں گے۔ شناختی کارڈ اور فون نمبر نہ بولیں۔";
 const RECORD_HELP_ROMAN =
-  "Hare mic ko dabaein aur apna naam, apne walid ka naam aur apna pata bolein. Phir rokne ka button dabaein. Shanakhti card aur phone number na bolein.";
+  "Hare mic ko dabaein aur form ke sawalon ke jawab bolein. Phir rokne ka button dabaein. Jo jawab reh jaenge woh hum aap se aik aik kar ke poochenge. Shanakhti card aur phone number na bolein.";
 
 export default function SpeakPage() {
   const [step, setStep] = useState<"record" | "review" | "interview" | "complete">("record");
@@ -251,28 +252,29 @@ export default function SpeakPage() {
   if (step === "record") {
     return (
       <PageShell maxWidth={720}>
-        <ConsentNotice />
-        {template && <FormNotices template={template} variant="intro" />}
         <div className="section-head" style={{ marginBottom: 24 }}>
           <div className="flex items-start gap-4">
-            <TTSButton text={RECORD_HELP_UR} fallbackText={RECORD_HELP_ROMAN} autoPlay size="lg" className="mt-2" />
+            <TTSButton text={RECORD_HELP_UR} fallbackText={RECORD_HELP_ROMAN} size="lg" className="mt-2" />
             <div className="min-w-0 flex-1">
               <h2 className="font-urdu font-medium" dir="rtl" lang="ur">
                 مائیک دبائیں اور بولیں
               </h2>
-              <p>Press the mic. Say your name, your father&apos;s name and your address.</p>
+              <p>Press the mic and answer the form&apos;s questions. We&apos;ll ask you about anything you miss.</p>
             </div>
           </div>
         </div>
 
         {TEMPLATES.length > 0 && (
-          <label className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4 font-body">
-            <span className="text-sm text-text-muted">Form</span>
+          <label className="mx-auto mb-6 flex w-full max-w-sm flex-col items-center gap-1 text-center font-body">
+            <span className="font-urdu text-lg leading-[2] text-text" lang="ur">
+              فارم منتخب کریں
+            </span>
+            <span className="-mt-1 text-sm font-semibold text-text-muted">Choose a form</span>
             <select
               value={templateId}
               onChange={(e) => setTemplateId(e.target.value)}
               disabled={loading || isRecording}
-              className="w-full sm:w-auto min-h-[48px] rounded-card border border-line bg-white px-3 py-2 text-base text-text focus:outline-none focus:ring-2 focus:ring-leaf"
+              className="mt-1.5 w-full min-h-[52px] rounded-pill border border-line-strong bg-white px-5 py-2 text-center text-base font-semibold text-text focus:outline-none focus:ring-2 focus:ring-brand"
             >
               <option value="">Citizen information (basic)</option>
               {TEMPLATES.map((t) => (
@@ -282,22 +284,6 @@ export default function SpeakPage() {
               ))}
             </select>
           </label>
-        )}
-
-        {/* Live recording banner */}
-        {isRecording && (
-          <div className="mb-4 p-3.5 rounded-card bg-alert-light border border-alert/40 flex flex-col sm:flex-row items-center sm:justify-between gap-2 text-alert text-sm animate-in fade-in duration-200">
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-alert opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-alert"></span>
-              </span>
-              <span className="font-semibold font-body">Recording your details...</span>
-            </div>
-            <span className="font-urdu text-base" dir="rtl">
-              اپنا نام، ولدیت اور پتہ بولیں
-            </span>
-          </div>
         )}
 
         <Card variant="elevated" padding="lg">
@@ -311,30 +297,33 @@ export default function SpeakPage() {
           </CardContent>
         </Card>
 
-        {/* Processing Progress Bar */}
+        {/* Processing: centred like the recorder above it, Urdu first. */}
         {loading && (
-          <div className="mt-4 p-5 rounded-card bg-leaf-light border border-leaf/40 animate-in fade-in duration-300">
-            <div className="flex items-center gap-2 text-leaf-hover font-semibold font-body mb-1.5">
-              <Loader2 className="w-5 h-5 animate-spin" />
-              <span>Listening to your recording and filling the form...</span>
-            </div>
-            <p className="text-base text-text-muted font-urdu" dir="rtl">
-              آپ کی آواز سے معلومات حاصل کی جا رہی ہے...
+          <div className="mt-4 flex flex-col items-center rounded-card border border-brand/25 bg-brand-light p-5 text-center animate-in fade-in duration-300">
+            <Loader2 className="h-7 w-7 animate-spin text-brand" />
+            <p className="mt-2 font-urdu text-xl leading-[2] text-ink" dir="rtl" lang="ur">
+              آپ کی آواز سے فارم بھرا جا رہا ہے...
             </p>
-            <div className="mt-3.5 h-2 w-full max-w-xs bg-paper-card rounded-sm overflow-hidden border border-leaf/40">
-              <div className="h-full bg-leaf-hover animate-pulse w-3/4" />
+            <p className="text-base font-semibold text-text-muted font-body">
+              Listening to your recording and filling the form...
+            </p>
+            <div className="mt-3.5 h-2 w-full max-w-xs overflow-hidden rounded-pill bg-white">
+              <div className="h-full w-3/4 animate-pulse rounded-pill bg-brand" />
             </div>
           </div>
         )}
 
         <ErrorDialog message={error} onClose={() => setError(null)} />
 
-        <p className="mt-4 max-w-[560px] text-sm text-text-muted font-body">
-          Do not say your CNIC, phone number or date of birth. You type those next.
-          <span className="block font-urdu text-lg mt-1" dir="rtl" lang="ur">
+        <div className="mt-5 rounded-card border border-mustard/40 bg-mustard-light px-5 py-4 text-center">
+          <p className="font-urdu text-xl leading-[2.1] text-ink" dir="rtl" lang="ur">
             شناختی کارڈ، فون نمبر یا تاریخ پیدائش نہ بولیں۔ انہیں آپ بعد میں ٹائپ کریں گے۔
-          </span>
-        </p>
+          </p>
+          <p className="mt-1 text-base text-text-muted font-body">
+            Do not say your CNIC, phone number or date of birth. You type those next.
+          </p>
+        </div>
+        <ConsentNotice />
       </PageShell>
     );
   }
@@ -345,7 +334,9 @@ export default function SpeakPage() {
 
     return (
       <PageShell maxWidth={720}>
-        <BackLink onClick={() => setStep("record")}>Record again</BackLink>
+        <BackLink onClick={() => setStep("record")}>
+          Record again <Ur>دوبارہ ریکارڈ کریں</Ur>
+        </BackLink>
         <div className="section-head">
           <h2>Check what we heard</h2>
           <p>Fix anything that is wrong, then answer the questions that are still missing.</p>
@@ -384,7 +375,7 @@ export default function SpeakPage() {
                     <p className="text-lg font-semibold text-text font-body">{value}</p>
                   </div>
                   <Button variant="outline" size="sm" onClick={() => handleEditField(fieldId)}>
-                    Change
+                    Change <Ur>تبدیل کریں</Ur>
                   </Button>
                 </div>
               );
@@ -403,7 +394,7 @@ export default function SpeakPage() {
                           <p className="text-sm text-brand font-body">Required</p>
                         </div>
                         <Button variant="secondary" size="sm" onClick={() => handleEditField(fieldId)}>
-                          Answer
+                          Answer <Ur>جواب دیں</Ur>
                         </Button>
                       </li>
                     );
@@ -415,12 +406,12 @@ export default function SpeakPage() {
           <CardFooter>
             {missingFields.length > 0 && (
               <Button size="lg" className="w-full" onClick={() => handleEditField(missingFields[0])}>
-                Answer the missing questions
+                Answer the missing questions <Ur>باقی سوال</Ur>
               </Button>
             )}
             {missingFields.length === 0 && (
               <Button size="lg" className="w-full" onClick={() => setStep("complete")}>
-                See the filled form
+                See the filled form <Ur>فارم دیکھیں</Ur>
               </Button>
             )}
           </CardFooter>
@@ -439,7 +430,9 @@ export default function SpeakPage() {
 
     return (
       <PageShell maxWidth={640}>
-        <BackLink onClick={() => setStep("review")}>Review</BackLink>
+        <BackLink onClick={() => setStep("review")}>
+          Review <Ur>جائزہ</Ur>
+        </BackLink>
         <div className="mb-6">
           <Progress
             value={progress}
@@ -454,8 +447,8 @@ export default function SpeakPage() {
           <CardContent className="py-2 sm:py-4">
             {field?.section && <p className="mb-2 text-sm font-semibold text-text-muted font-body">{field.section}</p>}
             <div className="flex items-start gap-4">
-              {/* Read each question aloud as soon as it appears: many users cannot read it. */}
-              <TTSButton text={spoken.text} fallbackText={spoken.fallback} autoPlay size="lg" className="mt-1.5" />
+              {/* The Listen button reads the question aloud when tapped: many users cannot read it. */}
+              <TTSButton text={spoken.text} fallbackText={spoken.fallback} size="lg" className="mt-1.5" />
               <div className="min-w-0 flex-1">
                 <h2 className="text-3xl sm:text-4xl font-urdu text-text text-left" dir="auto" lang="ur">
                   {field?.questionUrdu || currentQuestion || field?.label}
@@ -482,7 +475,7 @@ export default function SpeakPage() {
               {justSaved && (
                 <p className="mt-3 flex items-center gap-2 text-sm font-medium text-leaf font-body" role="status">
                   <Check className="w-4 h-4 stroke-[2.5]" />
-                  Answer saved
+                  Answer saved <Ur>جواب محفوظ</Ur>
                 </p>
               )}
             </div>
@@ -549,7 +542,7 @@ export default function SpeakPage() {
             }}
           >
             <RotateCcw className="w-4 h-4" />
-            Start a new form
+            Start a new form <Ur>نیا فارم</Ur>
           </Button>
         </div>
       </PageShell>

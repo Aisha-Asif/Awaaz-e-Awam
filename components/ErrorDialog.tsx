@@ -2,7 +2,7 @@
 
 // ErrorDialog: a popup for a rejected answer or a failed step. An error line at the bottom of the page is easy to miss
 // (testers only noticed it after a couple of tries), and many users cannot read it, so this opens over the page, reads
-// a short Urdu message aloud, and has one big button to try again.
+// a short Urdu message aloud when its Listen button is tapped, and has one big button to try again.
 import { useEffect, useRef } from "react";
 import { AlertCircle, RotateCcw } from "lucide-react";
 import { Button } from "./Button";
@@ -62,7 +62,7 @@ export function ErrorDialog({ message, onClose }: ErrorDialogProps) {
         <p className="mt-1 text-sm text-text-muted font-body">{ROMAN_MESSAGE}</p>
 
         <div className="mt-4 flex justify-center">
-          <TTSButton text={URDU_MESSAGE} fallbackText={ROMAN_MESSAGE} autoPlay size="lg" />
+          <TTSButton text={URDU_MESSAGE} fallbackText={ROMAN_MESSAGE} size="lg" />
         </div>
 
         <p

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FileText, MessageSquare, Mic, PenLine } from "lucide-react";
 import { PageShell } from "@/components/SiteChrome";
 import { TEMPLATES } from "@/lib/templates";
+import { Ur } from "@/components/Ur";
 
 export const metadata = { title: "Choose a form" };
 
@@ -53,11 +54,11 @@ export default function FormsPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-1 md:self-start">
                 <Link href={`/scan?form=${t.id}`} className="btn btn-brand whitespace-nowrap">
                   <MessageSquare className="w-5 h-5" />
-                  Answer questions
+                  Answer questions <Ur>سوال جواب</Ur>
                 </Link>
                 <Link href={`/speak?form=${t.id}`} className="btn btn-plain whitespace-nowrap">
                   <Mic className="w-5 h-5" />
-                  Speak all at once
+                  Speak all at once <Ur>ایک ساتھ بولیں</Ur>
                 </Link>
               </div>
             </li>

@@ -16,6 +16,7 @@ import {
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { TTSButton } from "@/components/TTS";
 import { TEMPLATES } from "@/lib/templates";
+import { Ur } from "@/components/Ur";
 
 const HELP_UR = "بولنے کے لیے ہرے بٹن دبائیں۔ فارم کی تصویر لینے کے لیے دوسرا بٹن دبائیں۔";
 const HELP_ROMAN = "Bolne ke liye hare button dabaein. Form ki tasveer lene ke liye doosra button dabaein.";
@@ -232,7 +233,7 @@ export default function HomePage() {
             </ul>
             <p className="band-foot">
               <Link href="/privacy" className="more-link">
-                Read the privacy details
+                Read the privacy details <Ur>رازداری کی تفصیل</Ur>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </p>
@@ -266,7 +267,7 @@ export default function HomePage() {
             </ul>
             <p className="band-foot">
               <Link href="/forms" className="more-link">
-                See what each form needs
+                See what each form needs <Ur>فارم کی تفصیل</Ur>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </p>
@@ -283,7 +284,7 @@ export default function HomePage() {
             </h2>
             <p className="cta-sub">Start speaking in Urdu and get a filled form to print or save.</p>
             <Link href="/speak" className="btn btn-mustard">
-              Start speaking
+              Start speaking <Ur>بولنا شروع کریں</Ur>
               <ArrowRight className="w-5 h-5" />
             </Link>
           </div>

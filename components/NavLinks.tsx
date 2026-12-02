@@ -20,9 +20,12 @@ export function NavLinks() {
       {LINKS.map(({ href, label, ur, icon: Icon }) => {
         const current = pathname === href || pathname.startsWith(`${href}/`);
         return (
-          <Link key={href} href={href} className="nav-link" aria-current={current ? "page" : undefined} title={ur}>
+          <Link key={href} href={href} className="nav-link" aria-current={current ? "page" : undefined}>
             <Icon className="nav-icon w-[18px] h-[18px] shrink-0" aria-hidden="true" />
             {label}
+            <span className="nav-ur font-urdu" lang="ur">
+              {ur}
+            </span>
           </Link>
         );
       })}

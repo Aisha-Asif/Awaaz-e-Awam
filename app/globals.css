@@ -228,6 +228,12 @@ svg {
 .nav-link:hover {
   color: var(--brand);
 }
+.nav-ur {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.6;
+  opacity: 0.85;
+}
 .nav-link[aria-current="page"] {
   color: var(--brand);
   background: var(--brand-light);
@@ -1242,6 +1248,12 @@ sup {
   }
   .policy-hero h1 {
     font-size: 32px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .nav-ur {
+    display: none;
   }
 }
 

@@ -5,6 +5,7 @@
 import { useRef, useState, useCallback, useEffect } from "react";
 import { Camera, UploadCloud, X, RotateCcw, Check, AlertCircle, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/Button";
+import { Ur } from "@/components/Ur";
 
 interface ImageCaptureProps {
   onImageCapture: (file: File) => void;
@@ -247,7 +248,7 @@ export function ImageCapture({ onImageCapture, onError, disabled = false, maxSiz
                 disabled={isCapturing}
                 className="text-on-ink hover:text-white"
               >
-                Cancel
+                Cancel <Ur>منسوخ</Ur>
               </Button>
               <Button variant="leaf" size="md" onClick={capturePhoto} disabled={isCapturing} className="px-6">
                 <Camera className="w-4 h-4" />
@@ -348,11 +349,11 @@ export function ImageCapture({ onImageCapture, onError, disabled = false, maxSiz
           </div>
           <div className="p-4 bg-paper-card border-t border-line flex items-center justify-between gap-3">
             <Button variant="outline" size="sm" onClick={removeImage}>
-              Choose another photo
+              Choose another photo <Ur>دوسری تصویر</Ur>
             </Button>
             <Button variant="leaf" size="md" onClick={submitImage} disabled={disabled}>
               <Check className="w-4 h-4" />
-              Read this form
+              Read this form <Ur>فارم پڑھیں</Ur>
             </Button>
           </div>
         </div>

@@ -9,6 +9,7 @@ import { Button } from "@/components/Button";
 import { TTSButton } from "@/components/TTS";
 import { buildResultSections, resultsToJson, resultsToText, summarizeResults } from "@/lib/results";
 import type { FormField } from "@/lib/types";
+import { Ur } from "@/components/Ur";
 
 type Props = {
   fields: FormField[];
@@ -101,12 +102,12 @@ export function ResultList({ fields, answers }: Props) {
           {copied?.kind === "text" ? (
             <>
               <Check className="w-5 h-5 stroke-[2.5]" />
-              Copied
+              Copied <Ur>کاپی ہو گیا</Ur>
             </>
           ) : (
             <>
               <Copy className="w-5 h-5" />
-              Copy all as text
+              Copy all as text <Ur>سب کاپی کریں</Ur>
             </>
           )}
         </Button>

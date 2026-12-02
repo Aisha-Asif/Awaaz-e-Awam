@@ -23,6 +23,7 @@ import { SKIP_SENTINEL } from "@/lib/schemas";
 import { FilledForm } from "@/components/FilledForm";
 import { TEMPLATES } from "@/lib/templates";
 import { FormSchema, FormTemplate } from "@/lib/types";
+import { Ur } from "@/components/Ur";
 
 // ponytail: form history lives in localStorage only (schemas are JSON-safe,
 // MVP has no DB). Capped at 10, deduped by formTitle. Upgrading this to a
@@ -347,7 +348,6 @@ export default function ScanPage() {
   if (step === "capture") {
     return (
       <PageShell maxWidth={720}>
-        <ConsentNotice />
         <div className="section-head" style={{ marginBottom: 24 }}>
           <h2 className="font-urdu font-medium" dir="rtl" lang="ur">
             فارم کی تصویر لیں
@@ -361,6 +361,7 @@ export default function ScanPage() {
           </CardContent>
         </Card>
 
+        <ConsentNotice />
         <ErrorDialog message={error} onClose={() => setError(null)} />
 
         {TEMPLATES.length > 0 && (
@@ -383,7 +384,7 @@ export default function ScanPage() {
                     <p className="text-sm text-text-muted font-body">{t.schema.fields.length} questions</p>
                   </div>
                   <Button size="sm" onClick={() => handleSelectTemplate(t)}>
-                    Open
+                    Open <Ur>کھولیں</Ur>
                   </Button>
                 </div>
               ))}
@@ -408,14 +409,14 @@ export default function ScanPage() {
                     <p className="text-sm text-text-muted font-body">{schema.fields.length} fields</p>
                   </div>
                   <Button variant="secondary" size="sm" onClick={() => handleSelectHistory(schema)}>
-                    Open
+                    Open <Ur>کھولیں</Ur>
                   </Button>
                 </div>
               ))}
             </CardContent>
             <CardFooter>
               <Button variant="ghost" size="sm" onClick={handleClearHistory}>
-                Clear this list
+                Clear this list <Ur>فہرست صاف کریں</Ur>
               </Button>
             </CardFooter>
           </Card>
@@ -427,7 +428,9 @@ export default function ScanPage() {
   if (step === "fields") {
     return (
       <PageShell maxWidth={720}>
-        <BackLink onClick={() => setStep("capture")}>Choose another form</BackLink>
+        <BackLink onClick={() => setStep("capture")}>
+          Choose another form <Ur>دوسرا فارم چنیں</Ur>
+        </BackLink>
         <div className="section-head">
           <h2>{template ? "Questions on this form" : "Fields found on this form"}</h2>
           <p>
@@ -483,7 +486,8 @@ export default function ScanPage() {
             </CardContent>
             <CardFooter>
               <Button size="lg" className="w-full" onClick={startInterview} disabled={loading}>
-                {loading ? "Starting..." : "Start answering"}
+                {loading ? "Starting..." : "Start answering"}{" "}
+                <Ur>{loading ? "شروع ہو رہا ہے" : "جواب دینا شروع کریں"}</Ur>
               </Button>
             </CardFooter>
           </Card>
@@ -507,11 +511,10 @@ export default function ScanPage() {
           <CardContent className="py-4">
             {field?.section && <p className="eyebrow mb-3">{field.section}</p>}
             <div className="flex items-start gap-4">
-              {/* Read each question aloud as soon as it appears (with its options, for a choice). */}
+              {/* The Listen button reads the question aloud when tapped (with its options, for a choice). */}
               <TTSButton
                 text={questionSpeech(field, currentQuestion).text}
                 fallbackText={questionSpeech(field, currentQuestion).fallback}
-                autoPlay
                 size="lg"
                 className="mt-1.5"
               />
@@ -536,7 +539,7 @@ export default function ScanPage() {
               {justSaved && (
                 <p className="flex items-center gap-2 text-sm font-medium text-leaf font-body" role="status">
                   <Check className="w-4 h-4 stroke-[2.5]" />
-                  Answer saved
+                  Answer saved <Ur>جواب محفوظ</Ur>
                 </p>
               )}
               {currentFieldId && answers[currentFieldId] && (
@@ -547,10 +550,10 @@ export default function ScanPage() {
               <div className="flex items-center justify-between gap-3 pt-2">
                 <Button variant="ghost" size="sm" onClick={() => setStep("fields")}>
                   <List className="w-4 h-4" />
-                  All questions
+                  All questions <Ur>تمام سوالات</Ur>
                 </Button>
                 <Button variant="ghost" size="sm" onClick={skipCurrentField} disabled={loading}>
-                  Skip for now
+                  Skip for now <Ur>ابھی چھوڑیں</Ur>
                   <SkipForward className="w-4 h-4" />
                 </Button>
               </div>
@@ -639,7 +642,7 @@ export default function ScanPage() {
             }}
           >
             <RotateCcw className="w-4 h-4" />
-            Scan another form
+            Scan another form <Ur>دوسرا فارم</Ur>
           </Button>
         </div>
       </PageShell>

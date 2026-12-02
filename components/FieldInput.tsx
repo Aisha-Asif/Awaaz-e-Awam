@@ -15,6 +15,7 @@ import { effectiveInputMode } from "@/lib/field-model";
 import { getFieldValidator } from "@/lib/validation";
 import { optionLabel } from "@/lib/options";
 import type { FormField, FormFieldType } from "@/lib/types";
+import { Ur } from "@/components/Ur";
 
 type Props = {
   // The field being asked about (undefined only briefly while the page loads).
@@ -146,7 +147,7 @@ function TypedInput({
         </p>
       )}
       <Button className="mt-3 w-full" size="lg" disabled={!canSave} onClick={submit}>
-        Save
+        Save <Ur>محفوظ کریں</Ur>
       </Button>
     </div>
   );

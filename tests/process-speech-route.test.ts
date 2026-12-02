@@ -98,4 +98,18 @@ describe("POST /api/process-speech", () => {
     expect(data.extracted.gender).toBe("Male");
     expect(data.extracted.placeOfBirth).toBeNull();
   });
+
+  it("rejects a file named transcript instead of throwing", async () => {
+    const fd = new FormData();
+    fd.append("transcript", new File(["Ali Raza"], "transcript.txt", { type: "text/plain" }));
+    const res = await POST(new NextRequest("http://localhost/api/process-speech", { method: "POST", body: fd }));
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects oversized audio before transcribing", async () => {
+    const fd = new FormData();
+    fd.append("audio", new File([new Uint8Array(8 * 1024 * 1024 + 1)], "big.webm", { type: "audio/webm" }));
+    const res = await POST(new NextRequest("http://localhost/api/process-speech", { method: "POST", body: fd }));
+    expect(res.status).toBe(413);
+  });
 });

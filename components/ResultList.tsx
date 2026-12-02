@@ -9,6 +9,7 @@ import { Button } from "@/components/Button";
 import { TTSButton } from "@/components/TTS";
 import { buildResultSections, resultsToJson, resultsToText, summarizeResults } from "@/lib/results";
 import type { FormField } from "@/lib/types";
+import { Ur } from "@/components/Ur";
 
 type Props = {
   fields: FormField[];
@@ -41,26 +42,21 @@ export function ResultList({ fields, answers }: Props) {
     <div className="space-y-5">
       <p className="text-sm text-text-muted font-body" role="status">
         {summary.answered} of {summary.total} answered
-        {summary.missingRequired > 0 ? ` · ${summary.missingRequired} required still missing` : ""}
+        {summary.missingRequired > 0 ? `. ${summary.missingRequired} required still missing.` : "."}
       </p>
 
       {sections.map((section) => (
         <div key={section.name}>
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-text-muted font-body mb-2">
-            {section.name}
-          </h4>
-          <div className="space-y-2">
+          <h4 className="text-base font-bold text-text font-body pb-2 border-b border-ink">{section.name}</h4>
+          <div>
             {section.rows.map((row) => {
               const isCopied = copied?.kind === "field" && copied.id === row.id;
               return (
-                <div
-                  key={row.id}
-                  className="flex items-start justify-between gap-3 p-3.5 bg-paper rounded-card border border-line/50"
-                >
+                <div key={row.id} className="flex items-start justify-between gap-3 py-3 border-b border-line">
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-text-muted font-body">
                       {row.label}
-                      {row.required && <span className="text-rani"> *</span>}
+                      {row.required && <span className="text-alert"> *</span>}
                     </p>
                     {row.labelUr && (
                       <p className="text-sm text-text-muted font-urdu" dir="rtl">
@@ -68,26 +64,29 @@ export function ResultList({ fields, answers }: Props) {
                       </p>
                     )}
                     {row.status === "answered" ? (
-                      <p className="font-medium text-text font-body mt-0.5" style={{ wordBreak: "break-all" }}>
+                      <p
+                        className="text-lg font-semibold text-text font-body mt-0.5"
+                        style={{ overflowWrap: "anywhere" }}
+                      >
                         {row.display}
                       </p>
                     ) : (
-                      <p className={`text-sm mt-0.5 font-body ${row.required ? "text-rani" : "text-text-muted"}`}>
+                      <p className={`text-sm mt-0.5 font-body ${row.required ? "text-alert" : "text-text-muted"}`}>
                         {row.status === "skipped" ? "Skipped" : "Not answered"}
                       </p>
                     )}
                   </div>
                   {row.status === "answered" && row.display && (
                     <div className="flex items-center gap-1 shrink-0">
-                      <TTSButton text={row.display} />
+                      <TTSButton text={row.display} private />
                       <button
                         type="button"
                         onClick={() => copy(row.display ?? "", { kind: "field", id: row.id })}
-                        className="p-2 text-text-muted hover:text-text hover:bg-line rounded-card transition-colors"
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center text-text-muted hover:text-text hover:bg-paper-subtle rounded-card transition-colors"
                         title={isCopied ? "Copied!" : "Copy value"}
                         aria-label={`Copy ${row.label}`}
                       >
-                        {isCopied ? <Check className="w-4 h-4 text-jade stroke-[2.5]" /> : <Copy className="w-4 h-4" />}
+                        {isCopied ? <Check className="w-4 h-4 text-leaf stroke-[2.5]" /> : <Copy className="w-4 h-4" />}
                       </button>
                     </div>
                   )}
@@ -103,12 +102,12 @@ export function ResultList({ fields, answers }: Props) {
           {copied?.kind === "text" ? (
             <>
               <Check className="w-5 h-5 stroke-[2.5]" />
-              Copied!
+              Copied <Ur>کاپی ہو گیا</Ur>
             </>
           ) : (
             <>
               <Copy className="w-5 h-5" />
-              Copy all as text
+              Copy all as text <Ur>سب کاپی کریں</Ur>
             </>
           )}
         </Button>
@@ -119,8 +118,8 @@ export function ResultList({ fields, answers }: Props) {
         >
           {copied?.kind === "json" ? (
             <>
-              <Check className="w-5 h-5 text-jade stroke-[2.5]" />
-              JSON copied!
+              <Check className="w-5 h-5 text-leaf stroke-[2.5]" />
+              JSON copied
             </>
           ) : (
             <>

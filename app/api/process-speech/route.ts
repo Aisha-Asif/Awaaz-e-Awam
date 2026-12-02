@@ -11,6 +11,8 @@ import { matchOption } from "@/lib/options";
 
 export const runtime = "nodejs";
 
+const MAX_AUDIO_BYTES = 8 * 1024 * 1024; // 8 MiB
+
 const FORM_TITLES: Record<string, string> = {
   citizen: "Citizen Information Form",
 };
@@ -30,6 +32,12 @@ export async function POST(req: NextRequest) {
 
   const audio = formData.get("audio");
   if (audio && typeof audio !== "string" && typeof audio.arrayBuffer === "function") {
+    if (audio.size === 0) {
+      return NextResponse.json({ error: "The audio is empty." }, { status: 400 });
+    }
+    if (audio.size > MAX_AUDIO_BYTES) {
+      return NextResponse.json({ error: "The audio is too large." }, { status: 413 });
+    }
     try {
       const mimeType = (audio as File).type || "audio/webm";
       const buffer = Buffer.from(await audio.arrayBuffer());
@@ -42,7 +50,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (!transcript) {
-    transcript = (formData.get("transcript") as string | null)?.trim() || null;
+    const rawTranscript = formData.get("transcript");
+    transcript = typeof rawTranscript === "string" ? rawTranscript.trim() || null : null;
   }
   if (!transcript) {
     return NextResponse.json({ error: "No audio or transcript was provided." }, { status: 400 });

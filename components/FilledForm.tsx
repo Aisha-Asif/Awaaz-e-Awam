@@ -5,6 +5,7 @@ import { Download, FileText, Printer } from "lucide-react";
 import { Button } from "@/components/Button";
 import { canvasToPdfBytes, canvasToPngBlob, downloadBlob, printCanvas, renderFilledForm } from "@/lib/fill-form";
 import type { FormTemplate } from "@/lib/types";
+import { Ur } from "@/components/Ur";
 
 type Props = {
   template: FormTemplate;
@@ -66,27 +67,27 @@ export function FilledForm({ template, answers, showBoxes = false, filename = `$
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        <Button variant="jade" loading={busy === "png"} onClick={() => exportAs("png")}>
-          <Download className="w-4 h-4" /> PNG
+        <Button variant="brand" loading={busy === "pdf"} onClick={() => exportAs("pdf")}>
+          <FileText className="w-4 h-4" /> Save as PDF <Ur>پی ڈی ایف</Ur>
         </Button>
-        <Button variant="marigold" loading={busy === "pdf"} onClick={() => exportAs("pdf")}>
-          <FileText className="w-4 h-4" /> PDF
+        <Button variant="secondary" loading={busy === "png"} onClick={() => exportAs("png")}>
+          <Download className="w-4 h-4" /> Save as image <Ur>تصویر</Ur>
         </Button>
         <Button variant="secondary" loading={busy === "print"} onClick={() => exportAs("print")}>
-          <Printer className="w-4 h-4" /> Print
+          <Printer className="w-4 h-4" /> Print <Ur>پرنٹ</Ur>
         </Button>
       </div>
       <p className="text-xs text-text-muted font-body">
         The whole form is printed on one A4 page with your answers filled in. Only the form is printed, not this screen.
       </p>
       {error && (
-        <p className="text-sm text-rani font-body" role="alert">
+        <p className="text-sm text-alert font-body" role="alert">
           {error}
         </p>
       )}
       <canvas
         ref={previewRef}
-        className="w-full h-auto rounded-card border border-line bg-white"
+        className="w-full h-auto rounded-card border border-ink bg-white"
         aria-label="Preview of the filled form"
       />
     </div>

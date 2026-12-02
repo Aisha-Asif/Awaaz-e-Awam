@@ -3,10 +3,10 @@
 // Calibration tool (development only): draw boxes on a form image for each field, then copy the exported JSON into the
 // template file. Pick an image, paste or load the field list, choose what to draw (text area, mirror area or a tick box
 // for an option), and drag on the image. Boxes are saved in page pixels, which is what the template files use.
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Copy, Check, Trash2 } from "lucide-react";
+import { Copy, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/Button";
+import { PageShell } from "@/components/SiteChrome";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/Card";
 import { TEMPLATES } from "@/lib/templates";
 import {
@@ -163,12 +163,11 @@ export default function CalibratePage() {
     (t.kind !== "tick" || (target.kind === "tick" && target.option === t.option));
 
   return (
-    <main className="wrap py-6">
-      <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-text mb-4">
-        <ArrowLeft className="w-4 h-4" /> Back
-      </Link>
-      <h1 className="font-display text-2xl text-text">Form calibration</h1>
-      <p className="text-text-muted mb-4 font-body text-sm">
+    <PageShell maxWidth={1080}>
+      <div className="section-head">
+        <h2>Form calibration</h2>
+      </div>
+      <p className="text-text-muted mb-4 -mt-4 font-body max-w-[70ch]">
         Development tool. Pick a form image, list its fields, choose what to draw, then drag on the image. Copy the
         exported JSON into the template file.
       </p>
@@ -182,7 +181,7 @@ export default function CalibratePage() {
                 setImageUrl(e.target.value);
                 setNatural(null);
               }}
-              className="rounded-card border border-line bg-white px-3 py-2 text-sm"
+              className="min-h-[44px] rounded-card border border-line-strong bg-white px-3 py-2 text-sm"
               aria-label="Form image"
             >
               {IMAGES.map((u) => (
@@ -194,7 +193,7 @@ export default function CalibratePage() {
             <select
               defaultValue=""
               onChange={(e) => e.target.value && loadTemplate(e.target.value)}
-              className="rounded-card border border-line bg-white px-3 py-2 text-sm"
+              className="min-h-[44px] rounded-card border border-line-strong bg-white px-3 py-2 text-sm"
               aria-label="Load an existing template"
             >
               <option value="">Load fields from a template...</option>
@@ -266,7 +265,7 @@ export default function CalibratePage() {
                 aria-label="Field list"
               />
               {error && (
-                <p className="text-sm text-rani font-body" role="alert">
+                <p className="text-sm text-alert font-body" role="alert">
                   {error}
                 </p>
               )}
@@ -291,9 +290,9 @@ export default function CalibratePage() {
                   <div key={f.id} className="border border-line rounded-card p-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-body">
-                        {done ? "✓ " : ""}
+                        {done && <Check className="inline w-4 h-4 mr-1 text-leaf-hover" />}
                         {f.label}
-                        {f.required ? <span className="text-rani"> *</span> : null}
+                        {f.required ? <span className="text-alert"> *</span> : null}
                         <span className="text-xs text-text-muted"> ({f.id})</span>
                       </span>
                       {done && (
@@ -301,7 +300,7 @@ export default function CalibratePage() {
                           type="button"
                           title="Clear this field's boxes"
                           aria-label={`Clear ${f.id}`}
-                          className="p-1 text-text-muted hover:text-rani"
+                          className="p-1 text-text-muted hover:text-alert"
                           onClick={() => setCalibration((c) => clearField(c, f.id))}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -347,14 +346,14 @@ export default function CalibratePage() {
             </CardHeader>
             <CardContent>
               {problems.length > 0 && (
-                <ul className="mb-2 list-disc pl-5 text-sm text-rani font-body" role="status">
+                <ul className="mb-2 list-disc pl-5 text-sm text-alert font-body" role="status">
                   {problems.map((p) => (
                     <li key={p}>{p}</li>
                   ))}
                 </ul>
               )}
               {problems.length === 0 && exported.length > 0 && (
-                <p className="mb-2 text-sm text-jade font-body">No problems found.</p>
+                <p className="mb-2 text-sm text-leaf-hover font-body">No problems found.</p>
               )}
               <textarea
                 readOnly
@@ -365,12 +364,12 @@ export default function CalibratePage() {
               />
               <Button className="mt-2 w-full" onClick={copyExport} disabled={exported.length === 0}>
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copied ? "Copied!" : "Copy JSON"}
+                {copied ? "Copied" : "Copy JSON"}
               </Button>
             </CardContent>
           </Card>
         </div>
       </div>
-    </main>
+    </PageShell>
   );
 }

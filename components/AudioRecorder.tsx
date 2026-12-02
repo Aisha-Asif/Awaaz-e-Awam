@@ -3,7 +3,7 @@
 // AudioRecorder: MediaRecorder-powered voice capture (live waveform, duration, re-record) with an
 // audio-file upload fallback. Exposes both the UI component and the underlying useAudioRecorder hook.
 import { useRef, useState, useCallback, useEffect } from "react";
-import { Mic, Square, RotateCcw, Check, UploadCloud, AlertCircle, Loader2 } from "lucide-react";
+import { Mic, RotateCcw, Check, UploadCloud, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/Button";
 import { WaveformVisualizer } from "@/components/WaveformVisualizer";
 
@@ -19,8 +19,6 @@ interface UseAudioRecorderReturn {
   status: RecordingStatus;
   startRecording: () => Promise<void>;
   stopRecording: () => void;
-  cancelRecording: () => void;
-  audioBlob: Blob | null;
   audioUrl: string | null;
   duration: number;
   error: string | null;
@@ -33,7 +31,6 @@ export function useAudioRecorder({
   mimeType = "audio/webm",
 }: UseAudioRecorderOptions = {}): UseAudioRecorderReturn {
   const [status, setStatus] = useState<RecordingStatus>("idle");
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +93,6 @@ export function useAudioRecorder({
 
       mediaRecorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: mimeType });
-        setAudioBlob(blob);
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
         onDataAvailable?.(blob);
@@ -134,17 +130,6 @@ export function useAudioRecorder({
     }
   }, []);
 
-  const cancelRecording = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      mediaRecorderRef.current.stop();
-    }
-    cleanup();
-    setAudioBlob(null);
-    setAudioUrl(null);
-    resetDuration();
-    setStatus("idle");
-  }, [cleanup, resetDuration]);
-
   useEffect(() => {
     return () => {
       cleanup();
@@ -155,8 +140,6 @@ export function useAudioRecorder({
     status,
     startRecording,
     stopRecording,
-    cancelRecording,
-    audioBlob,
     audioUrl,
     duration,
     error,
@@ -172,6 +155,15 @@ interface AudioRecorderProps {
   onRecordingStateChange?: (isRecording: boolean) => void;
 }
 
+// A short Urdu word inside a button, with enough line height for Nastaliq but not so much that the button grows.
+function Ur({ children }: { children: string }) {
+  return (
+    <span className="font-urdu leading-[1.9]" lang="ur">
+      {children}
+    </span>
+  );
+}
+
 // Mic button UI around useAudioRecorder, plus upload fallback and a status ring.
 export function AudioRecorder({
   onRecordingComplete,
@@ -181,11 +173,10 @@ export function AudioRecorder({
   disabled = false,
   onRecordingStateChange,
 }: AudioRecorderProps) {
-  const { status, startRecording, stopRecording, cancelRecording, audioBlob, audioUrl, duration, error } =
-    useAudioRecorder({
-      onDataAvailable: onRecordingComplete,
-      onError,
-    });
+  const { status, startRecording, stopRecording, audioUrl, duration, error } = useAudioRecorder({
+    onDataAvailable: onRecordingComplete,
+    onError,
+  });
 
   useEffect(() => {
     onRecordingStateChange?.(status === "recording");
@@ -203,8 +194,8 @@ export function AudioRecorder({
         return;
       }
 
-      if (file.size > 25 * 1024 * 1024) {
-        setUploadError("File size must be less than 25MB.");
+      if (file.size > 8 * 1024 * 1024) {
+        setUploadError("File size must be less than 8MB.");
         return;
       }
 
@@ -220,113 +211,85 @@ export function AudioRecorder({
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
-  const statusLabels: Record<RecordingStatus, string> = {
-    idle: "Ready",
-    recording: "Recording...",
-    processing: "Processing...",
-    success: "Recorded",
-    error: "Error",
-  };
-
-  const statusColors: Record<RecordingStatus, string> = {
-    idle: "text-text-muted",
-    recording: "text-rani",
-    processing: "text-jade",
-    success: "text-jade",
-    error: "text-rani",
+  // Every label is shown in Urdu first (most users read Urdu, if anything), with English under it.
+  const statusLabels: Record<RecordingStatus, { ur: string; en: string }> = {
+    idle: { ur: "مائیک دبائیں اور بولیں", en: "Tap the mic and speak" },
+    recording: { ur: "روکنے کے لیے دبائیں", en: "Tap to stop" },
+    processing: { ur: "سن رہے ہیں...", en: "Processing..." },
+    success: { ur: "آواز ریکارڈ ہو گئی", en: "Recorded" },
+    error: { ur: "کچھ غلط ہو گیا", en: "Something went wrong" },
   };
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
-    <div className="w-full max-w-md mx-auto space-y-4">
-      <div className="flex flex-col items-center justify-center gap-3 py-2">
-        <div
-          className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 relative ${
-            status === "recording"
-              ? "bg-rani/15 ring-8 ring-rani/20 scale-105 shadow-lg shadow-rani/20"
-              : status === "processing"
-                ? "bg-jade/15 ring-8 ring-jade/20"
-                : status === "success"
-                  ? "bg-jade/15 ring-8 ring-jade/20"
-                  : status === "error"
-                    ? "bg-rani/15 ring-8 ring-rani/20"
-                    : "bg-paper-subtle border border-line ring-4 ring-line/40 shadow-sm"
-          }`}
-        >
-          {status === "recording" && <span className="w-6 h-6 bg-rani rounded-md animate-pulse shadow-sm" />}
-          {status === "processing" && <Loader2 className="h-9 w-9 text-jade animate-spin" />}
-          {status === "success" && <Check className="w-9 h-9 text-jade stroke-[2.5]" />}
-          {status === "error" && <AlertCircle className="w-9 h-9 text-rani" />}
-          {status === "idle" && (
-            <Mic className="w-9 h-9 text-ink transition-transform duration-200 group-hover:scale-110" />
-          )}
-        </div>
-
+    <div className="w-full max-w-md mx-auto flex flex-col items-center text-center gap-5 py-2">
+      {/* The big circle is itself the button (start / stop): easy to find and hit. Everything is centred under it. */}
+      <button
+        type="button"
+        onClick={status === "recording" ? stopRecording : status === "idle" ? startRecording : undefined}
+        disabled={disabled || (status !== "idle" && status !== "recording")}
+        aria-label={status === "recording" ? "Stop recording" : "Start recording"}
+        className={`relative w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-full flex items-center justify-center transition-all duration-300 disabled:cursor-default ${
+          status === "recording"
+            ? "bg-alert-light border-[3px] border-alert"
+            : status === "processing" || status === "success"
+              ? "bg-brand-light border-[3px] border-brand"
+              : status === "error"
+                ? "bg-alert-light border-[3px] border-alert"
+                : "bg-brand hover:bg-brand-hover shadow-[0_0_0_10px_theme(colors.brand-light),0_0_0_11px_rgba(27,122,71,0.18)] hover:scale-[1.03]"
+        }`}
+      >
         {status === "recording" && (
-          <div className="w-full max-w-sm mt-3 space-y-3 animate-in fade-in duration-200">
-            {/* Live animated waveform visualizer */}
-            <WaveformVisualizer active={true} color="rani" />
-
-            {/* Audio Recording Progress Bar */}
-            <div className="bg-paper-subtle p-3.5 rounded-xl border border-line shadow-inner">
-              <div className="flex items-center justify-between text-xs font-semibold mb-2">
-                <span className="flex items-center gap-2 text-rani font-medium">
-                  <span className="relative flex h-2.5 w-2.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rani opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rani"></span>
-                  </span>
-                  <span>Recording Voice / آواز سن رہے ہیں...</span>
-                </span>
-                <span className="font-mono text-xs font-bold text-rani bg-rani/10 px-2 py-0.5 rounded">
-                  {formatTime(duration)}
-                </span>
-              </div>
-
-              {/* Progress bar */}
-              <div
-                className="w-full h-2 bg-paper border border-line/80 rounded-full overflow-hidden"
-                role="progressbar"
-                aria-valuenow={Math.min(100, Math.round((duration / 60) * 100))}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Recording progress"
-              >
-                <div
-                  className="h-full bg-gradient-to-r from-marigold via-rani to-rani rounded-full transition-all duration-300 relative"
-                  style={{ width: `${Math.min(100, Math.max(6, (duration / 60) * 100))}%` }}
-                >
-                  <div className="absolute inset-0 bg-white/25 animate-pulse" />
-                </div>
-              </div>
-
-              <div className="flex justify-between items-center text-[11px] text-text-muted mt-2 font-body">
-                <span>Speak naturally in Urdu / Roman Urdu</span>
-                <span className="font-mono text-[10px] bg-paper px-1.5 py-0.5 rounded border border-line/60">
-                  {duration}s / ~60s
-                </span>
-              </div>
-            </div>
-          </div>
+          <>
+            <span className="absolute inset-0 rounded-full border-[3px] border-alert animate-ping opacity-40" />
+            <span className="w-8 h-8 bg-alert rounded-lg" />
+          </>
         )}
-      </div>
+        {status === "processing" && <Loader2 className="h-11 w-11 text-brand animate-spin" />}
+        {status === "success" && <Check className="w-12 h-12 text-brand stroke-[2.5]" />}
+        {status === "error" && <AlertCircle className="w-11 h-11 text-alert" />}
+        {status === "idle" && (
+          <>
+            <Mic className="w-12 h-12 text-white" />
+            <span className="absolute top-2 right-3 w-4 h-4 rounded-full bg-mustard border-[3px] border-white" />
+          </>
+        )}
+      </button>
 
-      <div className="text-center">
-        {status !== "recording" && (
-          <p className={`text-base font-semibold font-body ${statusColors[status]}`}>
-            {statusLabels[status]}
-            {status === "success" && (
-              <span className="ml-2.5 px-2.5 py-0.5 rounded-full bg-jade/10 text-xs font-mono font-bold text-jade">
-                {formatTime(duration)}
-              </span>
-            )}
-          </p>
+      {status === "recording" && (
+        <p className="text-3xl font-bold tabular-nums text-alert font-display -mb-2" aria-live="polite">
+          {formatTime(duration)}
+        </p>
+      )}
+      {status === "recording" && (
+        <div className="w-full max-w-xs">
+          <WaveformVisualizer active={true} color="alert" />
+        </div>
+      )}
+
+      <div aria-live="polite">
+        <p
+          className={`font-urdu text-xl sm:text-2xl leading-[2] ${status === "recording" || status === "error" ? "text-alert" : "text-ink"}`}
+          dir="rtl"
+          lang="ur"
+        >
+          {statusLabels[status].ur}
+        </p>
+        <p className="text-base font-semibold font-body text-text-muted">
+          {statusLabels[status].en}
+          {status === "success" && (
+            <span className="ml-2 tabular-nums font-bold text-brand">{formatTime(duration)}</span>
+          )}
+        </p>
+        {status === "recording" && (
+          <p className="mt-1 text-sm text-text-muted font-body">Speak naturally in Urdu · up to about 60 seconds</p>
         )}
       </div>
 
       {error && (
         <div
-          className="p-3.5 bg-rani-light border border-rani/30 rounded-card text-rani text-sm text-center font-body flex items-center justify-center gap-2"
+          className="w-full p-3.5 bg-alert-light border border-alert/30 rounded-card text-alert text-sm text-center font-body flex items-center justify-center gap-2"
           role="alert"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
@@ -336,7 +299,7 @@ export function AudioRecorder({
 
       {uploadError && (
         <div
-          className="p-3.5 bg-rani-light border border-rani/30 rounded-card text-rani text-sm text-center font-body flex items-center justify-center gap-2"
+          className="w-full p-3.5 bg-alert-light border border-alert/30 rounded-card text-alert text-sm text-center font-body flex items-center justify-center gap-2"
           role="alert"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
@@ -344,86 +307,41 @@ export function AudioRecorder({
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        {status === "idle" && (
-          <Button
-            size="lg"
-            variant="marigold"
-            onClick={startRecording}
-            disabled={disabled}
-            className="w-full sm:w-auto min-w-[180px]"
-          >
-            <Mic className="w-5 h-5" />
-            Start Recording
-          </Button>
-        )}
-
-        {status === "recording" && (
-          <Button size="lg" variant="danger" onClick={stopRecording} className="w-full sm:w-auto min-w-[180px]">
-            <Square className="w-4 h-4 fill-current" />
-            Stop Recording
-          </Button>
-        )}
-
-        {status === "success" && (
-          <>
-            <Button size="md" variant="outline" onClick={cancelRecording} className="w-full sm:w-auto">
-              <RotateCcw className="w-4 h-4" />
-              Re-record
-            </Button>
-            <Button
-              size="md"
-              variant="jade"
-              onClick={() => audioBlob && onRecordingComplete?.(audioBlob)}
-              className="w-full sm:w-auto"
-            >
-              <Check className="w-4 h-4" />
-              Use Recording
-            </Button>
-          </>
-        )}
-
-        {status === "error" && (
-          <Button size="lg" variant="secondary" onClick={startRecording} className="w-full sm:w-auto min-w-[180px]">
-            <RotateCcw className="w-4 h-4" />
-            Try Again
-          </Button>
-        )}
-      </div>
+      {(status === "success" || status === "error") && (
+        <Button size="md" variant="outline" onClick={startRecording} disabled={disabled}>
+          <RotateCcw className="w-4 h-4" />
+          {status === "error" ? "Try again" : "Record again"} · <Ur>دوبارہ</Ur>
+        </Button>
+      )}
 
       {showUploadFallback && status !== "recording" && status !== "processing" && (
-        <div className="pt-2">
-          <div className="flex items-center gap-3 text-text-muted text-xs">
-            <div className="flex-1 h-px bg-line" />
-            <span className="uppercase tracking-wider">or upload voice note</span>
-            <div className="flex-1 h-px bg-line" />
-          </div>
-          <div className="mt-3">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="audio/*"
-              onChange={handleFileUpload}
-              className="hidden"
-              disabled={disabled}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="w-full py-2"
-              disabled={disabled}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <UploadCloud className="w-4 h-4 text-text-muted" />
-              Upload Audio File (.mp3, .wav, .m4a, .webm)
-            </Button>
-          </div>
+        <div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="audio/*"
+            onChange={handleFileUpload}
+            className="hidden"
+            disabled={disabled}
+          />
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex min-h-[48px] flex-wrap items-center justify-center gap-x-2.5 gap-y-0 rounded-pill bg-mustard-light px-5 py-2 text-[15px] sm:text-base font-semibold text-mustard-dark whitespace-nowrap hover:bg-mustard/30 disabled:opacity-50 font-body transition-colors"
+          >
+            <UploadCloud className="w-5 h-5 shrink-0" />
+            Or upload a voice note
+            <span className="opacity-50" aria-hidden="true">
+              ·
+            </span>
+            <Ur>وائس نوٹ بھیجیں</Ur>
+          </button>
         </div>
       )}
 
       {audioUrl && status === "success" && (
-        <div className="pt-2">
+        <div className="w-full pt-1">
           <audio controls className="w-full rounded-card" src={audioUrl} />
         </div>
       )}

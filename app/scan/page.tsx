@@ -2,11 +2,12 @@
 
 // Scan flow: photograph/upload a form -> AI reads fields -> review -> per-field interview ->
 // completed form (drawn onto a template when one matches); scanned-form history in localStorage.
-import Link from "next/link";
-import { useState, useCallback, useEffect, useRef, ReactNode } from "react";
-import { ArrowLeft, ChevronRight, Check, CheckCircle2, RotateCcw, MessageSquareQuote } from "lucide-react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { Check, CheckCircle2, ChevronRight, FileText, List, RotateCcw, SkipForward } from "lucide-react";
+import { BackLink, PageShell } from "@/components/SiteChrome";
 import { ImageCapture } from "@/components/ImageCapture";
 import { ConfirmationDialog } from "@/components/ConfirmationDialog";
+import { ErrorDialog } from "@/components/ErrorDialog";
 import { ConsentNotice } from "@/components/ConsentNotice";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/Card";
 import { Button } from "@/components/Button";
@@ -16,12 +17,13 @@ import { ResultList } from "@/components/ResultList";
 import { FieldInput } from "@/components/FieldInput";
 import { FormNotices } from "@/components/FormNotices";
 import { effectiveInputMode } from "@/lib/field-model";
-import { matchOption } from "@/lib/options";
+import { matchOption, questionSpeech } from "@/lib/options";
 import { scanForm, getNextQuestion, processAnswer, transcribeAudioFile } from "@/lib/api";
 import { SKIP_SENTINEL } from "@/lib/schemas";
 import { FilledForm } from "@/components/FilledForm";
 import { TEMPLATES } from "@/lib/templates";
 import { FormSchema, FormTemplate } from "@/lib/types";
+import { Ur } from "@/components/Ur";
 
 // ponytail: form history lives in localStorage only (schemas are JSON-safe,
 // MVP has no DB). Capped at 10, deduped by formTitle. Upgrading this to a
@@ -54,45 +56,6 @@ function saveFormHistory(list: FormSchema[]) {
 function addToFormHistory(current: FormSchema[], schema: FormSchema): FormSchema[] {
   const deduped = current.filter((s) => s.formTitle !== schema.formTitle);
   return [schema, ...deduped].slice(0, HISTORY_MAX);
-}
-
-function PageHeader() {
-  return (
-    <header>
-      <div className="headerbar">
-        <Link href="/" className="wordmark">
-          <span className="lat">Awaaz-e-Awam</span>
-          <span className="urd urdu">آواز عوام</span>
-        </Link>
-      </div>
-    </header>
-  );
-}
-
-// ponytail: shared back link slot — placed at the top-left of each section.
-function PageBackLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-card border border-line bg-paper-card text-text font-semibold font-body hover:border-line-strong hover:bg-paper hover:shadow-sm transition-all"
-    >
-      <ArrowLeft className="w-4 h-4" />
-      {children}
-    </Link>
-  );
-}
-
-function PageFooter() {
-  return (
-    <footer>
-      <div className="wrap">
-        <div className="foot-bottom">
-          <span>Awaaz-e-Awam — Multi-Dialect Urdu Voice-to-Form Assistant</span>
-          <span>Your voice. Your forms.</span>
-        </div>
-      </div>
-    </footer>
-  );
 }
 
 export default function ScanPage() {
@@ -384,157 +347,152 @@ export default function ScanPage() {
 
   if (step === "capture") {
     return (
-      <>
-        <PageHeader />
-        <section className="section">
-          <div className="wrap" style={{ maxWidth: 720 }}>
-            <PageBackLink href="/">Back to home</PageBackLink>
-            <ConsentNotice />
-            <div className="section-head" style={{ textAlign: "center", marginBottom: 32 }}>
-              <h2>Scan a Form</h2>
-              <p>Take a clear photo of your physical form or upload an image. The AI will identify all fields.</p>
-            </div>
+      <PageShell maxWidth={720}>
+        <div className="section-head" style={{ marginBottom: 24 }}>
+          <h2 className="font-urdu font-medium" dir="rtl" lang="ur">
+            فارم کی تصویر لیں
+          </h2>
+          <p>Take a clear photo of your paper form, or pick a ready-made form below.</p>
+        </div>
 
-            <Card variant="elevated" padding="lg">
-              <CardContent>
-                <ImageCapture onImageCapture={handleImageCapture} disabled={loading} />
-              </CardContent>
-            </Card>
+        <Card variant="elevated" padding="lg">
+          <CardContent>
+            <ImageCapture onImageCapture={handleImageCapture} disabled={loading} />
+          </CardContent>
+        </Card>
 
-            {error && (
-              <div
-                className="p-4 bg-rani/10 border border-rani/30 rounded-card text-rani text-center font-body mt-4"
-                role="alert"
-              >
-                {error}
-              </div>
-            )}
+        <ConsentNotice />
+        <ErrorDialog message={error} onClose={() => setError(null)} />
 
-            {TEMPLATES.length > 0 && (
-              <Card variant="elevated" padding="lg" className="mt-4">
-                <CardHeader>
-                  <CardTitle>Ready-made forms</CardTitle>
-                  <CardDescription>
-                    No scanning needed. Answer by voice and get the form back filled in.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {TEMPLATES.map((t) => (
-                    <div key={t.id} className="flex items-center justify-between p-3 bg-paper rounded-card">
-                      <div className="flex-1 pr-2">
-                        <p className="font-medium text-text font-body">{t.title}</p>
-                        <p className="text-sm text-text-muted font-body">{t.schema.fields.length} fields</p>
-                      </div>
-                      <Button variant="primary" size="sm" onClick={() => handleSelectTemplate(t)}>
-                        Use
-                      </Button>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            )}
-
-            {formHistory.length > 0 && (
-              <Card variant="elevated" padding="lg" className="mt-4">
-                <CardHeader>
-                  <CardTitle>Previously Scanned</CardTitle>
-                  <CardDescription>Pick a saved form to skip re-scanning</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {formHistory.map((schema) => (
-                    <div key={schema.formTitle} className="flex items-center justify-between p-3 bg-paper rounded-card">
-                      <div className="flex-1 pr-2">
-                        <p className="font-medium text-text font-body">{schema.formTitle}</p>
-                        <p className="text-sm text-text-muted font-body">{schema.fields.length} fields</p>
-                      </div>
-                      <Button variant="primary" size="sm" onClick={() => handleSelectHistory(schema)}>
-                        Use
-                      </Button>
-                    </div>
-                  ))}
-                </CardContent>
-                <CardFooter>
-                  <Button variant="ghost" size="sm" onClick={handleClearHistory}>
-                    Clear History
+        {TEMPLATES.length > 0 && (
+          <Card variant="elevated" padding="lg" className="mt-4">
+            <CardHeader>
+              <CardTitle>Or pick a ready-made form</CardTitle>
+              <CardDescription>No scanning needed. Answer by voice and get the form back filled in.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {TEMPLATES.map((t) => (
+                <div
+                  key={t.id}
+                  className="flex items-center justify-between gap-3 py-3 border-b border-line last:border-b-0"
+                >
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand">
+                    <FileText className="w-5 h-5" />
+                  </span>
+                  <div className="flex-1 pr-2">
+                    <p className="font-medium text-text font-body">{t.title}</p>
+                    <p className="text-sm text-text-muted font-body">{t.schema.fields.length} questions</p>
+                  </div>
+                  <Button size="sm" onClick={() => handleSelectTemplate(t)}>
+                    Open <Ur>کھولیں</Ur>
                   </Button>
-                </CardFooter>
-              </Card>
-            )}
-          </div>
-        </section>
-        <PageFooter />
-      </>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+
+        {formHistory.length > 0 && (
+          <Card variant="elevated" padding="lg" className="mt-4">
+            <CardHeader>
+              <CardTitle>Forms you scanned before</CardTitle>
+              <CardDescription>Saved in this browser only.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {formHistory.map((schema) => (
+                <div
+                  key={schema.formTitle}
+                  className="flex items-center justify-between gap-3 py-3 border-b border-line last:border-b-0"
+                >
+                  <div className="flex-1 pr-2">
+                    <p className="font-medium text-text font-body">{schema.formTitle}</p>
+                    <p className="text-sm text-text-muted font-body">{schema.fields.length} fields</p>
+                  </div>
+                  <Button variant="secondary" size="sm" onClick={() => handleSelectHistory(schema)}>
+                    Open <Ur>کھولیں</Ur>
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+            <CardFooter>
+              <Button variant="ghost" size="sm" onClick={handleClearHistory}>
+                Clear this list <Ur>فہرست صاف کریں</Ur>
+              </Button>
+            </CardFooter>
+          </Card>
+        )}
+      </PageShell>
     );
   }
 
   if (step === "fields") {
     return (
-      <>
-        <PageHeader />
-        <section className="section">
-          <div className="wrap" style={{ maxWidth: 720 }}>
-            <div className="mb-4">
-              <button
-                type="button"
-                onClick={() => setStep("capture")}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-card border border-line bg-paper-card text-text font-semibold font-body hover:border-line-strong hover:bg-paper hover:shadow-sm transition-all"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back to Capture
-              </button>
-            </div>
-            <div className="section-head" style={{ textAlign: "center" }}>
-              <h2>{template ? "Questions on this form" : "Detected Fields"}</h2>
-              <p>
-                {formSchema?.formTitle} — {formSchema?.fields.length} {template ? "questions" : "fields detected"}
-              </p>
-            </div>
+      <PageShell maxWidth={720}>
+        <BackLink onClick={() => setStep("capture")}>
+          Choose another form <Ur>دوسرا فارم چنیں</Ur>
+        </BackLink>
+        <div className="section-head">
+          <h2>{template ? "Questions on this form" : "Fields found on this form"}</h2>
+          <p>
+            {formSchema?.formTitle}: {formSchema?.fields.length} {template ? "questions" : "fields"}. Tap one to answer
+            it, or start from the top.
+          </p>
+        </div>
 
-            {template && <FormNotices template={template} variant="intro" />}
+        {template && <FormNotices template={template} variant="intro" />}
 
-            {formSchema && (
-              <Card variant="elevated" padding="lg">
-                <CardContent className="space-y-3">
-                  {formSchema.fields.map((field) => (
-                    <div key={field.id} className="flex items-center justify-between p-3 bg-paper rounded-card">
-                      <button
-                        type="button"
-                        onClick={() => handleFieldSelect(field.id)}
-                        className="flex-1 min-w-0 text-left flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity"
+        {formSchema && (
+          <Card variant="elevated" padding="lg">
+            <CardContent>
+              <ol className="m-0 list-none p-0 space-y-2.5">
+                {formSchema.fields.map((field, i) => (
+                  <li
+                    key={field.id}
+                    className={`flex items-center justify-between gap-2 rounded-card border pl-2 pr-2 transition-colors hover:border-brand ${answers[field.id] ? "border-brand/40 bg-brand-light/50" : "border-line bg-paper-card"}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleFieldSelect(field.id)}
+                      className="flex-1 min-w-0 min-h-[60px] text-left flex items-center gap-3 cursor-pointer py-2"
+                    >
+                      <span
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold font-display ${answers[field.id] ? "bg-brand text-white" : "bg-brand-light text-brand"}`}
                       >
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${field.required ? "bg-rani" : "bg-line"}`} />
-                        <span className="min-w-0">
-                          <span className="block font-medium text-text font-body">{field.label}</span>
-                          <span className="block text-sm text-text-muted font-body">
-                            {field.type} {field.required ? "• Required" : "• Optional"}
-                          </span>
+                        {answers[field.id] ? <Check className="w-4 h-4" /> : i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold text-text font-body">{field.label}</span>
+                        <span
+                          className={`mt-0.5 inline-block rounded-pill px-2 py-px text-xs font-semibold font-body ${field.required ? "bg-brand-light text-brand-hover" : "bg-mustard-light text-mustard-dark"}`}
+                        >
+                          {field.required ? "Required" : "Optional"}
                         </span>
-                        {answers[field.id] && (
-                          <span className="ml-auto text-jade font-medium text-sm truncate max-w-[10rem]">
-                            {answers[field.id]}
-                          </span>
-                        )}
-                        <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
-                      </button>
-                      <TTSButton
-                        text={field.questionUrdu || field.label}
-                        fallbackText={field.questionRoman ?? field.questionEnglish}
-                        className="ml-2 shrink-0"
-                      />
-                    </div>
-                  ))}
-                </CardContent>
-                <CardFooter>
-                  <Button size="lg" className="w-full" onClick={startInterview} disabled={loading}>
-                    {loading ? "Starting..." : "Start Voice Interview (in order)"}
-                  </Button>
-                </CardFooter>
-              </Card>
-            )}
-          </div>
-        </section>
-        <PageFooter />
-      </>
+                      </span>
+                      {answers[field.id] && (
+                        <span className="ml-auto text-leaf-hover font-semibold text-sm truncate max-w-[10rem]">
+                          {answers[field.id]}
+                        </span>
+                      )}
+                      <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
+                    </button>
+                    <TTSButton
+                      text={field.questionUrdu || field.label}
+                      fallbackText={field.questionRoman ?? field.questionEnglish}
+                      className="shrink-0"
+                    />
+                  </li>
+                ))}
+              </ol>
+            </CardContent>
+            <CardFooter>
+              <Button size="lg" className="w-full" onClick={startInterview} disabled={loading}>
+                {loading ? "Starting..." : "Start answering"}{" "}
+                <Ur>{loading ? "شروع ہو رہا ہے" : "جواب دینا شروع کریں"}</Ur>
+              </Button>
+            </CardFooter>
+          </Card>
+        )}
+      </PageShell>
     );
   }
 
@@ -544,174 +502,150 @@ export default function ScanPage() {
     const total = getRequiredCount();
 
     return (
-      <>
-        <PageHeader />
-        <section className="section">
-          <div className="wrap" style={{ maxWidth: 640 }}>
-            <PageBackLink href="/">Back to home</PageBackLink>
-            <div className="mb-6">
-              <Progress value={progress} max={total} showLabel label="Interview Progress" size="lg" />
-            </div>
+      <PageShell maxWidth={640}>
+        <div className="mb-6">
+          <Progress value={progress} max={total} showLabel label="Questions answered" size="lg" />
+        </div>
 
-            <Card variant="elevated" padding="lg">
-              <CardContent className="text-center py-8">
-                <div className="w-20 h-20 mx-auto mb-6 rounded-card bg-jade/10 text-jade flex items-center justify-center border border-jade/20 shadow-sm">
-                  <MessageSquareQuote className="w-10 h-10" />
-                </div>
-                {field?.section && (
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted font-body">
-                    {field.section}
-                  </p>
-                )}
-                <h2 className="text-2xl sm:text-3xl font-bold font-urdu text-text mb-3 leading-relaxed" dir="auto">
+        <Card variant="elevated" padding="lg">
+          <CardContent className="py-4">
+            {field?.section && <p className="eyebrow mb-3">{field.section}</p>}
+            <div className="flex items-start gap-4">
+              {/* The Listen button reads the question aloud when tapped (with its options, for a choice). */}
+              <TTSButton
+                text={questionSpeech(field, currentQuestion).text}
+                fallbackText={questionSpeech(field, currentQuestion).fallback}
+                size="lg"
+                className="mt-1.5"
+              />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-3xl sm:text-4xl font-urdu text-text text-left" dir="auto" lang="ur">
                   {field?.questionUrdu || currentQuestion || field?.label}
                 </h2>
-                <div className="mt-3 flex justify-center">
-                  <TTSButton
-                    text={field?.questionUrdu || currentQuestion || field?.label || ""}
-                    fallbackText={field?.questionRoman ?? field?.questionEnglish}
-                  />
-                </div>
+                {field?.questionRoman && <p className="mt-1 text-text font-body text-lg">{field.questionRoman}</p>}
                 {field?.questionEnglish && (
-                  <p className="mt-3 text-text-muted font-body text-sm sm:text-base max-w-md mx-auto">
-                    {field.questionEnglish}
-                  </p>
+                  <p className="mt-0.5 text-text-muted font-body text-sm sm:text-base">{field.questionEnglish}</p>
                 )}
-              </CardContent>
-            </Card>
-
-            <Card variant="elevated" className="mt-4">
-              <CardContent className="pt-0 space-y-4">
-                <FieldInput
-                  field={field}
-                  disabled={loading}
-                  onSubmitText={handleAnswerSubmit}
-                  onVoice={handleVoiceAnswer}
-                  onChoice={handleChoiceSelect}
-                />
-                {justSaved && (
-                  <p className="flex items-center gap-2 text-sm font-medium text-jade font-body" role="status">
-                    <Check className="w-4 h-4 stroke-[2.5]" />
-                    Answer saved
-                  </p>
-                )}
-                {currentFieldId && answers[currentFieldId] && (
-                  <p className="text-sm text-jade font-medium break-words font-body">
-                    Answer: <span className="font-semibold">{answers[currentFieldId]}</span>
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-3">
-                  <Button variant="secondary" onClick={() => setStep("fields")}>
-                    Back to Fields
-                  </Button>
-                  <Button variant="ghost" onClick={skipCurrentField} disabled={loading}>
-                    Skip this field for now
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {error && (
-              <div
-                className="p-4 bg-rani/10 border border-rani/30 rounded-card text-rani text-center font-body"
-                role="alert"
-              >
-                {error}
               </div>
-            )}
+            </div>
+            <div className="mt-6 border-t border-line pt-6 space-y-4">
+              <FieldInput
+                field={field}
+                disabled={loading}
+                onSubmitText={handleAnswerSubmit}
+                onVoice={handleVoiceAnswer}
+                onChoice={handleChoiceSelect}
+              />
+              {justSaved && (
+                <p className="flex items-center gap-2 text-sm font-medium text-leaf font-body" role="status">
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  Answer saved <Ur>جواب محفوظ</Ur>
+                </p>
+              )}
+              {currentFieldId && answers[currentFieldId] && (
+                <p className="text-sm text-leaf font-medium break-words font-body">
+                  Answer: <span className="font-semibold">{answers[currentFieldId]}</span>
+                </p>
+              )}
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <Button variant="ghost" size="sm" onClick={() => setStep("fields")}>
+                  <List className="w-4 h-4" />
+                  All questions <Ur>تمام سوالات</Ur>
+                </Button>
+                <Button variant="ghost" size="sm" onClick={skipCurrentField} disabled={loading}>
+                  Skip for now <Ur>ابھی چھوڑیں</Ur>
+                  <SkipForward className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-            {/* Accessible Focus-Trapping Confirmation Modal */}
-            <ConfirmationDialog
-              isOpen={!!showConfirmation}
-              fieldId={showConfirmation?.fieldId || ""}
-              value={showConfirmation?.value || ""}
-              questionUrdu={showConfirmation?.questionUrdu || ""}
-              title="Confirm Important Information"
-              onClose={() => handleConfirm(false)}
-              onConfirm={() => handleConfirm(true)}
-            />
-          </div>
-        </section>
-        <PageFooter />
-      </>
+        <ErrorDialog message={error} onClose={() => setError(null)} />
+
+        {/* Accessible Focus-Trapping Confirmation Modal */}
+        <ConfirmationDialog
+          isOpen={!!showConfirmation}
+          fieldId={showConfirmation?.fieldId || ""}
+          value={showConfirmation?.value || ""}
+          questionUrdu={showConfirmation?.questionUrdu || ""}
+          title="Check this is correct"
+          onClose={() => handleConfirm(false)}
+          onConfirm={() => handleConfirm(true)}
+        />
+      </PageShell>
     );
   }
 
   if (step === "complete") {
     return (
-      <>
-        <PageHeader />
-        <section className="section">
-          <div className="wrap" style={{ maxWidth: 960 }}>
-            <PageBackLink href="/">Back to home</PageBackLink>
-            <div className="section-head" style={{ textAlign: "center", marginBottom: 32 }}>
-              <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-jade/10 text-jade flex items-center justify-center border border-jade/20 shadow-sm">
-                <CheckCircle2 className="w-10 h-10" />
-              </div>
-              <h2>Interview Complete!</h2>
-              <p>Check your answers below, then copy them or use the form on the right.</p>
-            </div>
+      <PageShell maxWidth={960}>
+        <div className="section-head" style={{ marginBottom: 24 }}>
+          <CheckCircle2 className="w-9 h-9 mb-3 text-leaf-hover" />
+          <h2>Your form is ready</h2>
+          <p>Check your answers, then save or print the filled form.</p>
+        </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-              <Card variant="elevated" padding="lg">
-                <CardHeader>
-                  <CardTitle>Your Answers</CardTitle>
-                  <CardDescription>Copy these to your physical form</CardDescription>
-                </CardHeader>
-                <CardContent style={{ maxHeight: "70vh", overflowY: "auto" }}>
-                  <ResultList fields={formSchema?.fields ?? []} answers={answers} />
-                </CardContent>
-              </Card>
+        <div className="grid gap-4 lg:gap-6 lg:grid-cols-2 items-start">
+          <Card variant="elevated" padding="lg">
+            <CardHeader>
+              <CardTitle>Your answers</CardTitle>
+              <CardDescription>Tap a copy button to copy one answer.</CardDescription>
+            </CardHeader>
+            <CardContent className="lg:max-h-[70vh] lg:overflow-y-auto">
+              <ResultList fields={formSchema?.fields ?? []} answers={answers} />
+            </CardContent>
+          </Card>
 
-              <Card variant="elevated" padding="lg">
-                <CardHeader>
-                  <CardTitle>{template ? "Your Filled Form" : "Original Form"}</CardTitle>
-                  <CardDescription>
-                    {template ? "Your answers, written into the form" : "Reference for where to write each answer"}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {template && <FormNotices template={template} variant="result" answers={answers} />}
-                  {template && <FilledForm template={template} answers={answers} />}
-                  {!template && originalImage && (
-                    <div className="relative bg-line rounded-card overflow-hidden" style={{ aspectRatio: "4/3" }}>
-                      <img src={originalImage} alt="Original form" className="w-full h-full object-contain p-4" />
-                    </div>
-                  )}
-                  {!template && !originalImage && (
-                    <div
-                      className="bg-line rounded-card flex items-center justify-center"
-                      style={{ aspectRatio: "4/3" }}
-                    >
-                      <p className="text-text-muted font-body">Form image not available</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
+          <Card variant="elevated" padding="lg">
+            <CardHeader>
+              <CardTitle>{template ? "Your filled form" : "Your original form"}</CardTitle>
+              <CardDescription>
+                {template ? "Your answers, written into the form." : "Use it to see where each answer goes."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {template && <FormNotices template={template} variant="result" answers={answers} />}
+              {template && <FilledForm template={template} answers={answers} />}
+              {!template && originalImage && (
+                <div
+                  className="relative bg-paper-subtle border border-line rounded-card overflow-hidden"
+                  style={{ aspectRatio: "4/3" }}
+                >
+                  <img src={originalImage} alt="Original form" className="w-full h-full object-contain p-4" />
+                </div>
+              )}
+              {!template && !originalImage && (
+                <div
+                  className="bg-paper-subtle border border-line rounded-card flex items-center justify-center"
+                  style={{ aspectRatio: "4/3" }}
+                >
+                  <p className="text-text-muted font-body">Form image not available</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
-            <div className="mt-6 flex justify-center">
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setStep("capture");
-                  setTemplate(null);
-                  setFormSchema(null);
-                  setAnswers({});
-                  setCurrentFieldId(null);
-                  setCurrentQuestion(null);
-                  if (originalImage) URL.revokeObjectURL(originalImage);
-                  setOriginalImage(null);
-                }}
-              >
-                <RotateCcw className="w-4 h-4" />
-                Scan Another Form
-              </Button>
-            </div>
-          </div>
-        </section>
-        <PageFooter />
-      </>
+        <div className="mt-6 flex">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setStep("capture");
+              setTemplate(null);
+              setFormSchema(null);
+              setAnswers({});
+              setCurrentFieldId(null);
+              setCurrentQuestion(null);
+              if (originalImage) URL.revokeObjectURL(originalImage);
+              setOriginalImage(null);
+            }}
+          >
+            <RotateCcw className="w-4 h-4" />
+            Scan another form <Ur>دوسرا فارم</Ur>
+          </Button>
+        </div>
+      </PageShell>
     );
   }
 

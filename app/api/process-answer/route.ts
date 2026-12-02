@@ -5,6 +5,7 @@ import { extractAnswer } from "@/lib/ai";
 import { ProcessAnswerRequestSchema } from "@/lib/schemas";
 import { getFieldValidator, requiresConfirmation } from "@/lib/validation";
 import { isTypedOnlyType } from "@/lib/field-model";
+import { redactPrivateNumbers } from "@/lib/redact";
 
 export const runtime = "nodejs";
 
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
     // CNIC, phone and date are typed by the user and parsed by our own validators below: they are never sent to an AI.
     const extraction = isTypedOnlyType(fieldType)
       ? { value: transcript.trim() }
-      : await extractAnswer(fieldId, fieldType, label ?? fieldId, questionUrdu ?? "", transcript);
+      : await extractAnswer(fieldId, fieldType, label ?? fieldId, questionUrdu ?? "", redactPrivateNumbers(transcript));
 
     const value = extraction.value ?? "";
     if (value.trim() === "") {

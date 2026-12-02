@@ -51,6 +51,12 @@ describe("validateDate", () => {
     expect(validateDate("01/01/1899").valid).toBe(false);
     expect(validateDate("01/01/2999").valid).toBe(false);
   });
+
+  it("rejects days that do not exist in the month", () => {
+    expect(validateDate("31/02/2024").valid).toBe(false);
+    expect(validateDate("31/04/2024").valid).toBe(false);
+    expect(validateDate("29/02/2024").valid).toBe(true);
+  });
 });
 
 describe("getFieldValidator", () => {
